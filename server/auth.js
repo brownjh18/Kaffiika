@@ -19,7 +19,7 @@ export async function getAuthUser(req) {
   if (!token) return null;
   try {
     const payload = verifyToken(token);
-    const { data } = await supabase.from('users').select('id,name,email,provider,photo_url,phone,verified,role,created_at,updated_at').eq('id', payload.sub).maybeSingle();
+    const { data } = await supabase.from('users').select('*').eq('id', payload.sub).maybeSingle();
     return data || null;
   } catch { return null; }
 }

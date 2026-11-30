@@ -21,7 +21,11 @@ authRouter.post('/register', async (req, res, next) => {
       verified: true, verification_code: null, verification_expires: null,
       role: 'user', created_at: t, updated_at: t,
     };
-    const { error } = await supabase.from('users').insert(user);
+    let { error } = await supabase.from('users').insert(user);
+    if (error && /phone|column/i.test(String(error.message || ''))) {
+      const { phone: _phone, ...userNoPhone } = user;
+      ({ error } = await supabase.from('users').insert(userNoPhone));
+    }
     if (error) throw error;
     await logAudit({ actorUserId: user.id, actorEmail: user.email, actorRole: 'user', action: 'auth.register', entityType: 'user', entityId: user.id, ip: req.ip });
     const token = signToken(user);
@@ -91,7 +95,11 @@ authRouter.post('/google', async (req, res, next) => {
     const t = nowIso();
     if (!user) {
       const newUser = { id: makeId('u'), name: String(payload.name || email), email, password_hash: null, provider: 'google', photo_url: payload.picture || null, phone: null, verified: true, verification_code: null, verification_expires: null, role: 'user', created_at: t, updated_at: t };
-      const { error } = await supabase.from('users').insert(newUser);
+      let { error } = await supabase.from('users').insert(newUser);
+      if (error && /phone|column/i.test(String(error.message || ''))) {
+        const { phone: _phone, ...userNoPhone } = newUser;
+        ({ error } = await supabase.from('users').insert(userNoPhone));
+      }
       if (error) throw error;
       user = newUser;
       await logAudit({ actorUserId: user.id, actorEmail: user.email, actorRole: 'user', action: 'auth.google.register', entityType: 'user', entityId: user.id, ip: req.ip });
@@ -123,7 +131,12 @@ authRouter.put('/profile', requireAuth, async (req, res, next) => {
       if (String(newPassword).length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters' });
       passwordHash = hashPassword(String(newPassword));
     }
-    await supabase.from('users').update({ name: nextName, photo_url: photoUrl || null, phone: nextPhone || null, password_hash: passwordHash, updated_at: nowIso() }).eq('id', user.id);
+    let { error: upErr } = await supabase.from('users').update({ name: nextName, photo_url: photoUrl || null, phone: nextPhone || null, password_hash: passwordHash, updated_at: nowIso() }).eq('id', user.id);
+    if (upErr && /phone|column/i.test(String(upErr.message || ''))) {
+      const retry = await supabase.from('users').update({ name: nextName, photo_url: photoUrl || null, password_hash: passwordHash, updated_at: nowIso() }).eq('id', user.id);
+      upErr = retry.error;
+    }
+    if (upErr) throw upErr;
     const { data: updated } = await supabase.from('users').select('*').eq('id', user.id).single();
     await logAudit({ actorUserId: updated.id, actorEmail: updated.email, actorRole: updated.role, action: 'user.profile.update', entityType: 'user', entityId: updated.id, ip: req.ip });
     res.json({ user: publicUser(updated) });
