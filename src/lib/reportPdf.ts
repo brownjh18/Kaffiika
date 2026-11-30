@@ -239,7 +239,7 @@ export async function generateLogsReportPdf(logs: any[], branch: Branch | null) 
     styles: { fontSize: 7.5, cellPadding: 3, overflow: 'linebreak' },
     headStyles: { fillColor: [6, 90, 167], textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [244, 247, 251] },
-    columnStyles: { 5: { cellWidth: 150 } },
+    columnStyles: { 0: { cellWidth: 105 }, 5: { cellWidth: 135 } },
   });
 
   const finalY = (doc as any).lastAutoTable?.finalY || y + 20;
