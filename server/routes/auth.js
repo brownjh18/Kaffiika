@@ -17,7 +17,7 @@ authRouter.post('/register', async (req, res, next) => {
     const t = nowIso();
     const user = {
       id: makeId('u'), name: String(name).trim(), email: normalizedEmail,
-      password_hash: hashPassword(String(password)), provider: 'email', photo_url: null,
+      password_hash: hashPassword(String(password)), provider: 'email', photo_url: null, phone: null,
       verified: true, verification_code: null, verification_expires: null,
       role: 'user', created_at: t, updated_at: t,
     };
@@ -90,7 +90,7 @@ authRouter.post('/google', async (req, res, next) => {
     let { data: user } = await supabase.from('users').select('*').eq('email', email).maybeSingle();
     const t = nowIso();
     if (!user) {
-      const newUser = { id: makeId('u'), name: String(payload.name || email), email, password_hash: null, provider: 'google', photo_url: payload.picture || null, verified: true, verification_code: null, verification_expires: null, role: 'user', created_at: t, updated_at: t };
+      const newUser = { id: makeId('u'), name: String(payload.name || email), email, password_hash: null, provider: 'google', photo_url: payload.picture || null, phone: null, verified: true, verification_code: null, verification_expires: null, role: 'user', created_at: t, updated_at: t };
       const { error } = await supabase.from('users').insert(newUser);
       if (error) throw error;
       user = newUser;
@@ -110,11 +110,12 @@ authRouter.get('/me', requireAuth, (req, res) => res.json({ user: publicUser(req
 
 authRouter.put('/profile', requireAuth, async (req, res, next) => {
   try {
-    const { name, photoUrl, currentPassword, newPassword } = req.body || {};
+    const { name, photoUrl, phone, currentPassword, newPassword } = req.body || {};
     const { data: user } = await supabase.from('users').select('*').eq('id', req.user.id).single();
     if (!user) return res.status(404).json({ error: 'User not found' });
     const nextName = String(name || '').trim();
     if (!nextName) return res.status(400).json({ error: 'Name is required' });
+    const nextPhone = String(phone || '').trim().replace(/\s+/g, ' ');
     let passwordHash = user.password_hash;
     if (newPassword) {
       if (user.provider !== 'email') return res.status(400).json({ error: 'Password cannot be changed for this account' });
@@ -122,7 +123,7 @@ authRouter.put('/profile', requireAuth, async (req, res, next) => {
       if (String(newPassword).length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters' });
       passwordHash = hashPassword(String(newPassword));
     }
-    await supabase.from('users').update({ name: nextName, photo_url: photoUrl || null, password_hash: passwordHash, updated_at: nowIso() }).eq('id', user.id);
+    await supabase.from('users').update({ name: nextName, photo_url: photoUrl || null, phone: nextPhone || null, password_hash: passwordHash, updated_at: nowIso() }).eq('id', user.id);
     const { data: updated } = await supabase.from('users').select('*').eq('id', user.id).single();
     await logAudit({ actorUserId: updated.id, actorEmail: updated.email, actorRole: updated.role, action: 'user.profile.update', entityType: 'user', entityId: updated.id, ip: req.ip });
     res.json({ user: publicUser(updated) });

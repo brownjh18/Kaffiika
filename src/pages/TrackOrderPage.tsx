@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Package, Clock, CheckCircle2, Truck, Loader2, RefreshCw, ShoppingBag, MapPin, Phone, Mail, ChevronRight } from 'lucide-react';
+import { Package, Clock, CheckCircle2, Truck, Loader2, RefreshCw, ShoppingBag, MapPin, Phone, Mail, ChevronRight, XCircle, AlertCircle } from 'lucide-react';
 import { PageHeaderBanner } from '../components/PageHeaderBanner';
 import type { AuthUser } from '../components/AuthModal';
 import type { CustomerOrder, PageRoute } from '../data/kaffiikaData';
@@ -133,7 +133,7 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2 mb-1">
                                 <span className="font-mono-tech text-[11px] font-bold px-2 py-0.5 rounded bg-[#065AA7] text-white">{order.reference}</span>
-                                <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusTone(order.status)}`}>{statusIcon(order.status)} {order.status}</span>
+                                {(() => { const failed = order.paymentMethod === 'pesapal' && order.paymentStatus === 'failed'; return <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${failed ? 'bg-red-100 text-red-700 border-red-200' : statusTone(order.status)}`}>{failed ? <XCircle className="w-3.5 h-3.5" /> : statusIcon(order.status)} {failed ? 'Failed' : order.status}</span>; })()}
                               </div>
                               <div className="text-xs text-slate-500">{order.createdAt}</div>
                               <div className="text-xs text-slate-600 mt-1">{order.totalBags} bags • {order.branchName}</div>
@@ -156,7 +156,7 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1">
                             <span className="font-mono-tech text-xs font-bold px-2.5 py-1 rounded bg-[#065AA7] text-white">{current.reference}</span>
-                            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${statusTone(current.status)}`}>{statusIcon(current.status)} {current.status}</span>
+                            {(() => { const failed = current.paymentMethod === 'pesapal' && current.paymentStatus === 'failed'; return <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${failed ? 'bg-red-100 text-red-700 border-red-200' : statusTone(current.status)}`}>{failed ? <XCircle className="w-3.5 h-3.5" /> : statusIcon(current.status)} {failed ? 'Failed' : current.status}</span>; })()}
                           </div>
                           <div className="text-xs text-slate-500">Placed: {current.createdAt}</div>
                         </div>
@@ -169,16 +169,23 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
                       <div className="mb-5">
                         <div className="text-xs font-bold text-slate-600 mb-3">Order Progress</div>
                         <div className="grid grid-cols-4 gap-2">
-                          {STEPS.map((step, i) => {
+                          {(() => {
+                            const isFailed = current.paymentMethod === 'pesapal' && current.paymentStatus === 'failed';
                             const idx = STEPS.indexOf(current.status);
-                            const done = i <= idx;
-                            return (
-                              <div key={step} className="text-center">
-                                <div className={`mx-auto w-9 h-9 rounded-full flex items-center justify-center border-2 ${done ? 'bg-[#065AA7] border-[#065AA7] text-white' : 'bg-white border-sky-200 text-slate-300'}`}>{statusIcon(step)}</div>
-                                <div className={`mt-1.5 text-[10px] font-bold ${done ? 'text-[#065AA7]' : 'text-slate-400'}`}>{step}</div>
-                              </div>
-                            );
-                          })}
+                            return STEPS.map((step, i) => {
+                              const failedStep = isFailed && step === 'Pending';
+                              const done = !isFailed && i <= idx;
+                              const label = failedStep ? 'Failed' : step;
+                              return (
+                                <div key={step} className="text-center">
+                                  <div className={`mx-auto w-9 h-9 rounded-full flex items-center justify-center border-2 ${failedStep ? 'bg-red-100 border-red-500 text-red-600' : done ? 'bg-[#065AA7] border-[#065AA7] text-white' : 'bg-white border-sky-200 text-slate-300'}`}>
+                                    {failedStep ? <XCircle className="w-4 h-4" /> : statusIcon(step)}
+                                  </div>
+                                  <div className={`mt-1.5 text-[10px] font-bold ${failedStep ? 'text-red-600' : done ? 'text-[#065AA7]' : 'text-slate-400'}`}>{label}</div>
+                                </div>
+                              );
+                            });
+                          })()}
                         </div>
                       </div>
 

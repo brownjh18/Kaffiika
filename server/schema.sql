@@ -7,6 +7,7 @@ create table if not exists public.users (
   password_hash text,
   provider text not null default 'email',
   photo_url text,
+  phone text,
   verified boolean not null default false,
   verification_code text,
   verification_expires bigint,
@@ -14,6 +15,8 @@ create table if not exists public.users (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.users add column if not exists phone text;
 
 create table if not exists public.products (
   id bigint primary key,

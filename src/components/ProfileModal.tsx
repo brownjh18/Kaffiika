@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, User, Mail, Lock, Camera, Save, LogOut, Shield, Package } from 'lucide-react';
+import { X, User, Mail, Lock, Camera, Save, LogOut, Shield, Package, Phone, AlertCircle } from 'lucide-react';
 import type { AuthUser } from './AuthModal';
 import type { PageRoute } from '../data/kaffiikaData';
 import { api } from '../lib/api';
@@ -24,6 +24,7 @@ function fileToDataUrl(file: File) {
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, user, onClose, onUpdate, onLogout, onNavigate }) => {
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -34,7 +35,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, user, onClos
 
   useEffect(() => {
     if (isOpen && user) {
-      setName(user.name || ''); setPhotoUrl(user.photoUrl || '');
+      setName(user.name || ''); setPhone(user.phone || ''); setPhotoUrl(user.photoUrl || '');
       setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
       setError(null); setSuccess(null);
     }
@@ -69,7 +70,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, user, onClos
     }
     setBusy(true);
     try {
-      const r = await api.updateProfile({ name: trimmedName, photoUrl: photoUrl || null, currentPassword: currentPassword || undefined, newPassword: newPassword || undefined });
+      const r = await api.updateProfile({ name: trimmedName, phone: phone.trim() || null, photoUrl: photoUrl || null, currentPassword: currentPassword || undefined, newPassword: newPassword || undefined });
       onUpdate(r.user);
       setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
       setSuccess('Profile updated successfully.');
@@ -96,9 +97,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, user, onClos
               <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-[#065AA7] border border-sky-200"><Shield className="w-3 h-3" /> {user.provider === 'google' ? 'Google Account' : 'Email Account'}</div>
             </div>
           </div>
+          {!phone.trim() && (
+            <div className="flex items-start gap-2.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <div>
+                <div className="font-bold">Complete your profile</div>
+                <div>Add your mobile phone number to complete your full profile setup for easy order purchase.</div>
+              </div>
+            </div>
+          )}
           <div className="space-y-3">
             <label className="block"><span className="text-xs font-bold text-slate-600">Full Name</span><div className="mt-1 relative"><User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={name} onChange={(e) => setName(e.target.value)} className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-sky-200 text-sm" /></div></label>
             <label className="block"><span className="text-xs font-bold text-slate-600">Email</span><div className="mt-1 relative"><Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={user.email} disabled className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-500" /></div></label>
+            <label className="block"><span className="text-xs font-bold text-slate-600">Mobile Phone Number</span><div className="mt-1 relative"><Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-sky-200 text-sm" placeholder="e.g. 0755247149 or +256755247149" /></div><p className="text-[11px] text-slate-500 mt-1">Used as your default order contact number. You can still change it for a specific order.</p></label>
             {photoUrl && <button type="button" onClick={() => setPhotoUrl('')} className="text-xs text-red-600 hover:underline cursor-pointer">Remove profile picture</button>}
           </div>
           {user.provider === 'email' && (

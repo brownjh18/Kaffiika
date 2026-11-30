@@ -10,6 +10,8 @@ import {
   MapPin,
   Scale,
   Send,
+  AlertCircle,
+  User,
 } from 'lucide-react';
 import {
   Product,
@@ -36,6 +38,7 @@ interface QuoteDrawerProps {
   onSelectBranch: (branchId: string) => void;
   onCreateOrder: (order: CustomerOrder) => void;
   onPayWithMobileMoney?: (order: CustomerOrder) => Promise<string | void>;
+  onOpenProfile?: () => void;
   currentUser?: AuthUser | null;
 }
 
@@ -51,6 +54,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
   onSelectBranch,
   onCreateOrder,
   onPayWithMobileMoney,
+  onOpenProfile,
   currentUser,
 }) => {
   const [farmerName, setFarmerName] = useState('');
@@ -68,6 +72,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
     if (currentUser) {
       setFarmerName((v) => v || currentUser.name || '');
       setFarmerEmail((v) => v || currentUser.email || '');
+      setFarmerPhone((v) => v || currentUser.phone || '');
     }
   }, [currentUser]);
 
@@ -123,6 +128,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
     e.preventDefault();
     setPayError(null);
     if (!currentUser) { setPayError('Please sign in to place an order or pay with mobile money.'); return; }
+    if (!farmerPhone.trim()) { setPayError('Please add a mobile phone number for this order.'); return; }
     const ref = `KAF-${Math.floor(100000 + Math.random() * 900000)}`;
     const now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -132,7 +138,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
       reference: ref,
       userId: currentUser?.id,
       customerName: farmerName.trim() || currentUser?.name || 'Walk-in / Online Farmer',
-      customerPhone: farmerPhone.trim() || '+256 782 478 743',
+      customerPhone: farmerPhone.trim(),
       customerEmail: farmerEmail.trim() || currentUser?.email || undefined,
       branchId: selectedBranch.id,
       branchName: selectedBranch.name,
@@ -430,6 +436,16 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
                     placeholder="e.g. +256 772 000 000"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-300 text-sm font-mono-tech"
                   />
+                  {currentUser && !currentUser.phone && (
+                    <div className="mt-2 flex items-start gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+                      <div>
+                        <span>Add your mobile phone number to your profile for easy order purchase. </span>
+                        {onOpenProfile && <button type="button" onClick={onOpenProfile} className="font-bold text-[#065AA7] hover:underline cursor-pointer">Complete profile</button>}
+                        <div className="text-slate-500 mt-0.5">You can still use a different number for this transaction.</div>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">

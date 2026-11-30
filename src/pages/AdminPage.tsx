@@ -1024,7 +1024,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono-tech text-[11px] font-bold px-2 py-0.5 rounded bg-[#065AA7] text-white">{order.reference}</span>
                         <span className="font-bold text-[#0A1E3C] truncate">{order.customerName}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${order.status === 'Completed' ? 'bg-green-100 text-green-700' : order.status === 'Dispatched' ? 'bg-blue-100 text-blue-700' : order.status === 'Processing' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'}`}>{order.status}</span>
+                        {(() => { const failed = order.paymentMethod === 'pesapal' && order.paymentStatus === 'failed'; return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${failed ? 'bg-red-100 text-red-700' : order.status === 'Completed' ? 'bg-green-100 text-green-700' : order.status === 'Dispatched' ? 'bg-blue-100 text-blue-700' : order.status === 'Processing' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'}`}>{failed ? 'Failed' : order.status}</span>; })()}
                       </div>
                       <div className="text-xs text-slate-500 mt-1 truncate">{order.branchName} • {order.deliveryMode} • {order.createdAt}</div>
                     </div>
@@ -1060,9 +1060,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 mb-4">
-                      <select value={order.status} onChange={async (e) => { const status = e.target.value as CustomerOrder['status']; try { await api.adminUpdateOrderStatus(order.id, status); } catch {} onUpdateOrderStatus(order.id, status); setAdminOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, status } : o)); notify(`Order ${order.reference} status updated!`); }} className="px-3 py-2 rounded-xl bg-[#F4F7FB] border border-sky-300 text-xs font-bold text-[#065AA7]">
-                        <option value="Pending">Status: Pending</option><option value="Processing">Status: Processing</option><option value="Dispatched">Status: Dispatched</option><option value="Completed">Status: Completed</option>
-                      </select>
+                      {(() => { const failed = order.paymentMethod === 'pesapal' && order.paymentStatus === 'failed'; return failed ? (
+                        <div className="px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700">Status: Failed (payment failed)</div>
+                      ) : (
+                        <select value={order.status} onChange={async (e) => { const status = e.target.value as CustomerOrder['status']; try { await api.adminUpdateOrderStatus(order.id, status); } catch {} onUpdateOrderStatus(order.id, status); setAdminOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, status } : o)); notify(`Order ${order.reference} status updated!`); }} className="px-3 py-2 rounded-xl bg-[#F4F7FB] border border-sky-300 text-xs font-bold text-[#065AA7]">
+                          <option value="Pending">Status: Pending</option><option value="Processing">Status: Processing</option><option value="Dispatched">Status: Dispatched</option><option value="Completed">Status: Completed</option>
+                        </select>
+                      ); })()}
                       <button type="button" onClick={async () => { try { await api.adminDeleteOrder(order.id); } catch {} onDeleteOrder(order.id); setAdminOrders((prev) => prev.filter((o) => o.id !== order.id)); setSelectedOrderDetail(null); notify(`Removed order ${order.reference}`); }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 text-xs font-bold cursor-pointer"><Trash2 className="w-4 h-4" /> Delete Order</button>
                     </div>
 

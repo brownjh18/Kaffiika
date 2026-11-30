@@ -8,8 +8,9 @@ export interface AuthUser {
   email: string;
   provider: 'email' | 'google';
   photoUrl?: string;
+  phone?: string;
   verified?: boolean;
-  role?: 'user' | 'admin';
+  role?: 'user' | 'admin' | 'superadmin';
 }
 
 interface AuthModalProps {

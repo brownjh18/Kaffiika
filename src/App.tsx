@@ -962,6 +962,7 @@ export function App() {
         onSelectBranch={setSelectedBranchId}
         onCreateOrder={handleCreateOrder}
         onPayWithMobileMoney={handlePayWithMobileMoney}
+        onOpenProfile={() => setIsProfileModalOpen(true)}
         currentUser={currentUser}
       />
 

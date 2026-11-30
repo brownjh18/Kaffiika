@@ -46,7 +46,7 @@ adminRouter.get('/users', async (_req, res, next) => {
   try {
     const { data, error } = await supabase
       .from('users')
-      .select('id,name,email,provider,photo_url,verified,role,created_at,updated_at')
+      .select('id,name,email,provider,photo_url,phone,verified,role,created_at,updated_at')
       .order('created_at', { ascending: false });
     if (error) throw error;
     res.json((data || []).map(publicUser));
@@ -72,7 +72,7 @@ adminRouter.put('/users/:id/role', requireSuperAdmin, async (req, res, next) => 
     if (findErr) throw findErr;
     if (!target) return res.status(404).json({ error: 'User not found' });
     if (isSuperAdmin(target) && role !== 'admin') return res.status(400).json({ error: 'Cannot demote super admin' });
-    const { data, error } = await supabase.from('users').update({ role, updated_at: nowIso() }).eq('id', req.params.id).select('id,name,email,provider,photo_url,verified,role,created_at,updated_at').single();
+    const { data, error } = await supabase.from('users').update({ role, updated_at: nowIso() }).eq('id', req.params.id).select('id,name,email,provider,photo_url,phone,verified,role,created_at,updated_at').single();
     if (error) throw error;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'user.role.update', entityType: 'user', entityId: req.params.id, details: { role, email: target.email }, ip: req.ip });
     res.json(publicUser(data));

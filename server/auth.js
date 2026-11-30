@@ -19,7 +19,7 @@ export async function getAuthUser(req) {
   if (!token) return null;
   try {
     const payload = verifyToken(token);
-    const { data } = await supabase.from('users').select('id,name,email,provider,photo_url,verified,role,created_at,updated_at').eq('id', payload.sub).maybeSingle();
+    const { data } = await supabase.from('users').select('id,name,email,provider,photo_url,phone,verified,role,created_at,updated_at').eq('id', payload.sub).maybeSingle();
     return data || null;
   } catch { return null; }
 }
@@ -55,5 +55,5 @@ export function makeId(prefix = 'id') { return `${prefix}_${Date.now()}_${crypto
 export function makeVerificationCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
 export function publicUser(u) {
   if (!u) return null;
-  return { id: u.id, name: u.name, email: u.email, provider: u.provider, photoUrl: u.photo_url || undefined, verified: !!u.verified, role: u.role, createdAt: u.created_at, updatedAt: u.updated_at };
+  return { id: u.id, name: u.name, email: u.email, provider: u.provider, photoUrl: u.photo_url || undefined, phone: u.phone || undefined, verified: !!u.verified, role: u.role, createdAt: u.created_at, updatedAt: u.updated_at };
 }
