@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import { supabase, logAudit } from '../db.js';
 import { requireAdmin, requireSuperAdmin, isSuperAdmin, publicUser, hashPassword, signToken } from '../auth.js';
+import { safeSendOrderUpdateEmail } from '../email.js';
 
 export const adminRouter = express.Router();
 
@@ -106,6 +107,9 @@ adminRouter.put('/orders/:id/status', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ status, data: order, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.status.update', entityType: 'order', entityId: req.params.id, details: { status }, ip: req.ip });
+    if (prev.status !== status) {
+      safeSendOrderUpdateEmail(order, { type: 'status', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
+    }
     res.json(order);
   } catch (e) { next(e); }
 });
@@ -147,6 +151,9 @@ adminRouter.put('/orders/:id/refund', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ status: order.status, data: order, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.refund.update', entityType: 'order', entityId: req.params.id, details: { refundStatus, refundAmountUgx: order.refundAmountUgx }, ip: req.ip });
+    if (prev.status !== order.status || prev.paymentStatus !== order.paymentStatus) {
+      safeSendOrderUpdateEmail(order, { type: 'status', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
+    }
     res.json(order);
   } catch (e) { next(e); }
 });
@@ -170,6 +177,9 @@ adminRouter.put('/orders/:id/payment', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ data: order, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.payment.update', entityType: 'order', entityId: req.params.id, details: { paymentStatus }, ip: req.ip });
+    if (prev.paymentStatus !== paymentStatus) {
+      safeSendOrderUpdateEmail(order, { type: 'payment', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
+    }
     res.json(order);
   } catch (e) { next(e); }
 });
@@ -225,6 +235,9 @@ adminRouter.put('/orders/:id/delivery', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ status: nextStatus, data: order, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.delivery.update', entityType: 'order', entityId: req.params.id, details: { dispatchMethod: order.dispatchMethod, deliveryFeeUgx: order.deliveryFeeUgx, status: nextStatus }, ip: req.ip });
+    if (status !== undefined && prev.status !== nextStatus) {
+      safeSendOrderUpdateEmail(order, { type: 'status', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
+    }
     res.json(order);
   } catch (e) { next(e); }
 });
