@@ -121,7 +121,10 @@ paymentsRouter.post('/pesapal/initiate', requireAuth, async (req, res, next) => 
     const submit = await submitPesapalOrder({ order, callbackUrl, ipnId });
     const redirectUrl = submit.redirect_url;
     const orderTrackingId = submit.order_tracking_id;
-    if (!redirectUrl || !orderTrackingId) throw new Error('Pesapal did not return a redirect URL.');
+    if (!redirectUrl || !orderTrackingId) {
+      const detail = submit?.error?.message || submit?.message || submit?.status || JSON.stringify(submit);
+      throw new Error(`Pesapal did not return a redirect URL: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`);
+    }
 
     await updateOrderPayment(order.id, { pesapalOrderTrackingId: orderTrackingId, pesapalMerchantReference: order.id, paymentStatus: 'pending', paymentMethod: 'pesapal', paymentProvider: 'pesapal' });
     res.json({ orderId: order.id, orderTrackingId, redirectUrl, order: { ...order, pesapalOrderTrackingId: orderTrackingId, pesapalMerchantReference: order.id } });

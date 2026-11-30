@@ -27,6 +27,10 @@ async function pesapalFetch(path, { method = 'GET', token, body } = {}) {
     const msg = data?.error?.message || data?.message || data?.error || `Pesapal request failed (${res.status})`;
     throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
   }
+  if (data?.error && (data.error.message || data.error.code)) {
+    const msg = data.error.message || data.error.code;
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
   return data;
 }
 
