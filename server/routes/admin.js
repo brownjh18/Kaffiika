@@ -242,6 +242,19 @@ adminRouter.put('/orders/:id/delivery', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+adminRouter.post('/orders/:id/send-update', async (req, res, next) => {
+  try {
+    const { data: row, error } = await supabase.from('orders').select('data').eq('id', req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!row) return res.status(404).json({ error: 'Order not found' });
+    const order = row.data || {};
+    const result = await safeSendOrderUpdateEmail(order, { type: 'manual' });
+    await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.update_email.send', entityType: 'order', entityId: req.params.id, details: result, ip: req.ip });
+    if (!result.sent) return res.status(400).json({ error: result.reason === 'no-customer-email' ? 'Customer email is missing for this order.' : result.reason === 'smtp-not-configured' ? 'Email is not configured on the server (SMTP settings missing).' : (result.error || 'Failed to send update email.') });
+    res.json({ ok: true, ...result });
+  } catch (e) { next(e); }
+});
+
 adminRouter.delete('/orders/:id', async (req, res, next) => {
   try {
     const { error } = await supabase.from('orders').delete().eq('id', req.params.id);
