@@ -35,7 +35,7 @@ import { ProductDetailModal } from './components/ProductDetailModal';
 import { QuoteDrawer, QuoteItem } from './components/QuoteDrawer';
 import { AuthModal, AuthUser } from './components/AuthModal';
 import { ProfileModal } from './components/ProfileModal';
-import { api, getToken, setToken } from './lib/api';
+import { api, getToken, setToken, getCachedUser, setCachedUser } from './lib/api';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -213,13 +213,23 @@ export function App() {
 
   useEffect(() => {
     const token = getToken();
+    const remember = !!localStorage.getItem('kaffiika_auth_token');
     if (!token) { setAuthReady(true); return; }
+    const cached = getCachedUser();
+    if (cached) setCurrentUser(cached);
     (async () => {
       try {
         const r = await api.me();
-        if (r?.user) setCurrentUser(r.user);
+        if (r?.user) {
+          setCurrentUser(r.user);
+          setCachedUser(r.user, remember);
+        }
       } catch (e: any) {
-        if (e?.status === 401 || e?.status === 403) setToken('');
+        if (e?.status === 401 || e?.status === 403) {
+          setToken('');
+          setCachedUser(null);
+          setCurrentUser(null);
+        }
       } finally {
         setAuthReady(true);
       }
@@ -256,6 +266,8 @@ export function App() {
   }, [quoteItems, currentUser]);
 
   const handleAuth = (user: AuthUser) => {
+    const remember = !!localStorage.getItem('kaffiika_auth_token');
+    setCachedUser(user, remember);
     setCurrentUser(user);
     triggerToast(`Signed in as ${user.name}`);
   };
@@ -271,6 +283,8 @@ export function App() {
   };
 
   const handleUpdateProfile = (user: AuthUser) => {
+    const remember = !!localStorage.getItem('kaffiika_auth_token');
+    setCachedUser(user, remember);
     setCurrentUser(user);
     triggerToast('Profile updated.');
   };

@@ -10,6 +10,7 @@ export type ApiUser = {
 };
 
 const TOKEN_KEY = 'kaffiika_auth_token';
+const USER_KEY = 'kaffiika_auth_user';
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 export function getToken() { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ''; }
@@ -17,6 +18,18 @@ export function setToken(t: string, remember = true) {
   localStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(TOKEN_KEY);
   if (t) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
+  if (!t) { localStorage.removeItem(USER_KEY); sessionStorage.removeItem(USER_KEY); }
+}
+export function getCachedUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY) || sessionStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+export function setCachedUser(user: any, remember = true) {
+  localStorage.removeItem(USER_KEY);
+  sessionStorage.removeItem(USER_KEY);
+  if (user) (remember ? localStorage : sessionStorage).setItem(USER_KEY, JSON.stringify(user));
 }
 
 async function request(path: string, opts: RequestInit = {}) {
