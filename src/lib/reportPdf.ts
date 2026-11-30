@@ -104,22 +104,31 @@ async function createBaseDoc(title: string, branch: Branch | null) {
   let y = 40;
 
   const logo = await loadLogoDataUrl();
+  const logoSize = 45;
+  const textX = margin + logoSize + 15;
   if (logo) {
     try {
       const fmt = logo.includes('image/jpeg') ? 'JPEG' : 'PNG';
-      doc.addImage(logo, fmt as any, margin, y - 5, 90, 45);
+      // fit proportionally inside 1:1 frame
+      const props = doc.getImageProperties(logo);
+      const ratio = props.width / props.height;
+      let w = logoSize, h = logoSize;
+      if (ratio > 1) { h = logoSize / ratio; } else if (ratio < 1) { w = logoSize * ratio; }
+      const x = margin + (logoSize - w) / 2;
+      const yImg = y - 5 + (logoSize - h) / 2;
+      doc.addImage(logo, fmt as any, x, yImg, w, h);
     } catch { /* ignore */ }
   }
 
   doc.setTextColor(10, 30, 60);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.text('Kaffiika Animal Feeds', margin + 105, y + 10);
+  doc.text('Kaffiika Animal Feeds', textX, y + 10);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(70, 85, 105);
-  doc.text('Kaffiika Animal Feeds Headoffice Mengo, Sentema Road, Kampala, Uganda', margin + 105, y + 26);
-  doc.text('Tel: +256 755 247149 | Email: kaffiikanimalfeeds@gmail.com', margin + 105, y + 39);
+  doc.text('Kaffiika Animal Feeds Headoffice Mengo, Sentema Road, Kampala, Uganda', textX, y + 26);
+  doc.text('Tel: +256 755 247149 | Email: kaffiikanimalfeeds@gmail.com', textX, y + 39);
 
   y += 62;
   doc.setDrawColor(6, 90, 167);
