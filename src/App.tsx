@@ -213,10 +213,8 @@ export function App() {
 
   useEffect(() => {
     const onExpired = () => {
-      setCurrentUser(null);
-      setIsProfileModalOpen(false);
       setIsAuthModalOpen(true);
-      triggerToast('Your session expired. Please sign in again.');
+      triggerToast('Your session expired. Please sign in again to continue.');
     };
     window.addEventListener('kaffiika:auth-expired', onExpired);
     return () => window.removeEventListener('kaffiika:auth-expired', onExpired);
@@ -1016,7 +1014,14 @@ export function App() {
 
       <AuthModal
         isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
+        onClose={() => {
+          setIsAuthModalOpen(false);
+          if (!getToken()) {
+            setCachedUser(null);
+            setCurrentUser(null);
+            setIsProfileModalOpen(false);
+          }
+        }}
         onAuth={handleAuth}
       />
 
