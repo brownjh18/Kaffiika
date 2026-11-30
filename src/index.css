@@ -85,10 +85,11 @@
 .dark ::-webkit-scrollbar-thumb:hover { background: #60A5FA; }
 
 /* Broad dark-mode compatibility for existing hardcoded utility classes */
-.dark .bg-white { background-color: #121212 !important; }
+.dark .bg-white, .dark .bg-\[\#fff\], .dark .bg-\[\#ffffff\], .dark .bg-\[\#FFFFFF\] { background-color: #121212 !important; }
 .dark [class*="bg-white/95"],
 .dark [class*="bg-white/90"],
-.dark [class*="bg-white/80"] { background-color: rgba(18, 18, 18, 0.96) !important; }
+.dark [class*="bg-white/80"],
+.dark [class*="bg-white/70"] { background-color: rgba(18, 18, 18, 0.96) !important; }
 .dark .bg-\[\#F4F7FB\],
 .dark .bg-\[\#F8FAFC\],
 .dark .bg-\[\#F4F9FF\],
@@ -138,17 +139,27 @@
 .dark .text-\[\#065AA7\] { color: #60A5FA !important; }
 .dark .border-\[\#065AA7\] { border-color: #3B82F6 !important; }
 .dark .bg-sky-100,
-.dark .bg-blue-100 { background-color: #1e293b !important; }
+.dark .bg-blue-100 { background-color: #1a1a1a !important; }
 .dark .bg-\[\#061A36\],
 .dark .bg-\[\#071A33\],
 .dark .bg-\[\#0A1E3C\],
-.dark .bg-\[\#042B59\] { background-color: #000000 !important; }
+.dark .bg-\[\#042B59\],
+.dark .bg-\[\#111827\] { background-color: #000000 !important; }
+.dark .bg-amber-50, .dark .bg-yellow-50, .dark .bg-orange-50 { background-color: #1f1a12 !important; }
+.dark .bg-amber-100, .dark .bg-yellow-100, .dark .bg-orange-100 { background-color: #2a2114 !important; }
+.dark .bg-red-50, .dark .bg-rose-50 { background-color: #1f1212 !important; }
+.dark .bg-red-100, .dark .bg-rose-100 { background-color: #2a1717 !important; }
+.dark .bg-green-50, .dark .bg-emerald-50 { background-color: #121f16 !important; }
+.dark .bg-green-100, .dark .bg-emerald-100 { background-color: #162a1c !important; }
+.dark .bg-blue-50, .dark .bg-sky-50, .dark .bg-cyan-50 { background-color: #141414 !important; }
+.dark .text-black { color: #F1F5F9 !important; }
 .dark .hover\:bg-sky-50:hover,
 .dark .hover\:bg-\[\#F4F7FB\]:hover,
 .dark .hover\:bg-\[\#E6EFF8\]:hover,
 .dark .hover\:bg-slate-100:hover,
 .dark .hover\:bg-slate-200:hover,
-.dark .hover\:bg-gray-100:hover { background-color: #262626 !important; }
+.dark .hover\:bg-gray-100:hover,
+.dark .hover\:bg-white:hover { background-color: #262626 !important; }
 .dark input,
 .dark textarea,
 .dark select {
@@ -159,7 +170,20 @@
 .dark input::placeholder,
 .dark textarea::placeholder { color: #71717A !important; }
 .dark .shadow-sm, .dark .shadow-md, .dark .shadow-lg, .dark .shadow-xl, .dark .shadow-2xl {
-  --tw-shadow-color: rgba(0,0,0,0.6);
+  --tw-shadow-color: rgba(0,0,0,0.8);
 }
 .dark table { color: #F1F5F9; }
 .dark tbody tr { border-color: #2a2a2a !important; }
+.dark .bg-blue-mesh {
+  background: radial-gradient(circle at 85% 15%, rgba(255,255,255,0.05) 0%, transparent 45%),
+              radial-gradient(circle at 12% 85%, rgba(245,158,11,0.08) 0%, transparent 45%),
+              linear-gradient(135deg, #000000 0%, #111111 60%, #050505 100%) !important;
+}
+.dark .bg-kaffiika-breadcrumb {
+  background-image: linear-gradient(135deg, rgba(0,0,0,0.82) 0%, rgba(20,20,20,0.78) 100%),
+                    url('/kaffiika-media/public/assets/frontend/images/breadcrumb-bg.jpg') !important;
+}
+.dark .bg-kaffiika-parallax {
+  background-image: linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(20,20,20,0.8) 100%),
+                    url('/kaffiika-media/public/assets/frontend/images/parallax-img_2048x.jpg') !important;
+}
