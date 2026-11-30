@@ -91,7 +91,7 @@ adminRouter.get('/orders', async (_req, res, next) => {
 adminRouter.put('/orders/:id/status', async (req, res, next) => {
   try {
     const { status } = req.body || {};
-    const allowed = ['Pending', 'Processing', 'Dispatched', 'Completed'];
+    const allowed = ['Pending', 'Processing', 'Dispatched', 'Completed', 'Cancelled'];
     if (!allowed.includes(status)) return res.status(400).json({ error: 'Invalid status' });
     const { data: row, error } = await supabase.from('orders').select('data').eq('id', req.params.id).maybeSingle();
     if (error) throw error;
@@ -100,6 +100,45 @@ adminRouter.put('/orders/:id/status', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ status, data: order, updated_at: nowIso() }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.status.update', entityType: 'order', entityId: req.params.id, details: { status }, ip: req.ip });
+    res.json(order);
+  } catch (e) { next(e); }
+});
+
+adminRouter.put('/orders/:id/refund', async (req, res, next) => {
+  try {
+    const { refundStatus, refundAmountUgx, refundReason, refundNotes } = req.body || {};
+    const allowed = ['None', 'Requested', 'Approved', 'Processing', 'Refunded', 'Rejected'];
+    if (!allowed.includes(refundStatus)) return res.status(400).json({ error: 'Invalid refund status' });
+    const { data: row, error } = await supabase.from('orders').select('data,status').eq('id', req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!row) return res.status(404).json({ error: 'Order not found' });
+    const prev = row.data || {};
+    const now = nowIso();
+    const historyEntry = { status: refundStatus, note: refundNotes || refundReason || '', at: now, by: req.user.email || req.user.id };
+    const order = {
+      ...prev,
+      status: prev.status === 'Completed' ? prev.status : (refundStatus === 'None' ? prev.status : 'Cancelled'),
+      refundStatus,
+      refundAmountUgx: refundAmountUgx !== undefined && refundAmountUgx !== null && refundAmountUgx !== '' ? Number(refundAmountUgx) : (prev.refundAmountUgx ?? prev.totalAmountUgx),
+      refundReason: refundReason ?? prev.refundReason ?? '',
+      refundNotes: refundNotes ?? prev.refundNotes ?? '',
+      refundRequestedAt: prev.refundRequestedAt || (refundStatus !== 'None' ? now : undefined),
+      refundUpdatedAt: now,
+      refundHistory: [...(Array.isArray(prev.refundHistory) ? prev.refundHistory : []), historyEntry],
+    };
+    // If marking refunded, keep cancelled status
+    if (refundStatus === 'Refunded') order.status = 'Cancelled';
+    if (refundStatus === 'None') {
+      order.refundAmountUgx = undefined;
+      order.refundReason = undefined;
+      order.refundNotes = undefined;
+      order.refundRequestedAt = undefined;
+      order.refundUpdatedAt = undefined;
+      order.refundHistory = [];
+    }
+    const { error: upErr } = await supabase.from('orders').update({ status: order.status, data: order, updated_at: now }).eq('id', req.params.id);
+    if (upErr) throw upErr;
+    await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.refund.update', entityType: 'order', entityId: req.params.id, details: { refundStatus, refundAmountUgx: order.refundAmountUgx }, ip: req.ip });
     res.json(order);
   } catch (e) { next(e); }
 });

@@ -21,7 +21,8 @@ export type PageRoute =
   | '/track-order'
   | '/privacy-policy'
   | '/terms'
-  | '/delivery-policy';
+  | '/delivery-policy'
+  | '/refund-policy';
 
 export interface Product {
   id: number;
@@ -112,6 +113,15 @@ export interface BlogPost {
   content: string[];
 }
 
+export type RefundStatus = 'None' | 'Requested' | 'Approved' | 'Processing' | 'Refunded' | 'Rejected';
+
+export interface RefundHistoryEntry {
+  status: RefundStatus;
+  note?: string;
+  at: string;
+  by?: string;
+}
+
 export interface CustomerOrder {
   id: string;
   reference: string;
@@ -123,7 +133,7 @@ export interface CustomerOrder {
   branchName: string;
   deliveryMode: 'Branch Pickup' | 'Farm Delivery';
   createdAt: string;
-  status: 'Pending' | 'Processing' | 'Dispatched' | 'Completed';
+  status: 'Pending' | 'Processing' | 'Dispatched' | 'Completed' | 'Cancelled';
   paymentMethod?: 'pay_later' | 'pesapal';
   paymentStatus?: 'unpaid' | 'pending' | 'completed' | 'failed';
   paymentProvider?: 'pesapal';
@@ -131,6 +141,13 @@ export interface CustomerOrder {
   pesapalMerchantReference?: string;
   paymentConfirmationCode?: string;
   paymentAccount?: string;
+  refundStatus?: RefundStatus;
+  refundAmountUgx?: number;
+  refundReason?: string;
+  refundRequestedAt?: string;
+  refundUpdatedAt?: string;
+  refundNotes?: string;
+  refundHistory?: RefundHistoryEntry[];
   items: {
     productId: number;
     productName: string;

@@ -48,6 +48,7 @@ import { AdminPage } from './pages/AdminPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { TermsPage } from './pages/TermsPage';
 import { DeliveryPolicyPage } from './pages/DeliveryPolicyPage';
+import { RefundPolicyPage } from './pages/RefundPolicyPage';
 import { TrackOrderPage } from './pages/TrackOrderPage';
 
 type NavItem = { route: PageRoute; label: string; badge?: string };
@@ -86,6 +87,7 @@ export function App() {
     '/privacy-policy',
     '/terms',
     '/delivery-policy',
+    '/refund-policy',
   ];
 
   const normalizeLegacyRoute = (raw: string): string => {
@@ -820,6 +822,9 @@ export function App() {
         {currentPage === '/delivery-policy' && (
           <DeliveryPolicyPage onNavigate={handleNavigate} />
         )}
+        {currentPage === '/refund-policy' && (
+          <RefundPolicyPage onNavigate={handleNavigate} />
+        )}
       </main>
 
       {/* ==================== CORPORATE BLUE FOOTER ==================== */}
@@ -888,6 +893,7 @@ export function App() {
                 <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); handleNavigate('/privacy-policy'); }} className="block text-sky-200 hover:text-white transition-colors">Privacy Policy</a>
                 <a href="/terms" onClick={(e) => { e.preventDefault(); handleNavigate('/terms'); }} className="block text-sky-200 hover:text-white transition-colors">Terms & Conditions</a>
                 <a href="/delivery-policy" onClick={(e) => { e.preventDefault(); handleNavigate('/delivery-policy'); }} className="block text-sky-200 hover:text-white transition-colors">Delivery & Pickup Policy</a>
+                <a href="/refund-policy" onClick={(e) => { e.preventDefault(); handleNavigate('/refund-policy'); }} className="block text-sky-200 hover:text-white transition-colors">Refund Policy</a>
               </div>
             </div>
 

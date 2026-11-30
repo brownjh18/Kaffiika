@@ -149,10 +149,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [reportBranchId, setReportBranchId] = useState<string>('');
   const [reportBusy, setReportBusy] = useState<string | null>(null);
+  const [refundForm, setRefundForm] = useState<{ status: 'None' | 'Requested' | 'Approved' | 'Processing' | 'Refunded' | 'Rejected'; amount: string; reason: string; notes: string }>({ status: 'Requested', amount: '', reason: '', notes: '' });
   const selectedReportBranch = branches.find((b) => b.id === reportBranchId) || branches.find((b) => b.isHeadquarters) || branches[0] || null;
   useEffect(() => {
     if (!reportBranchId && branches.length) setReportBranchId(((branches.find((b) => b.isHeadquarters) || branches[0]).id));
   }, [branches, reportBranchId]);
+
+  useEffect(() => {
+    if (!selectedOrderDetail) return;
+    const o = adminOrders.find((x) => x.id === selectedOrderDetail.id) || selectedOrderDetail;
+    setRefundForm({
+      status: (o.refundStatus && o.refundStatus !== 'None' ? o.refundStatus : 'Requested') as any,
+      amount: String(o.refundAmountUgx ?? o.totalAmountUgx ?? ''),
+      reason: o.refundReason || '',
+      notes: o.refundNotes || '',
+    });
+  }, [selectedOrderDetail?.id, adminOrders]);
 
   const reportOrders = selectedReportBranch ? adminOrders.filter((o) => o.branchId === selectedReportBranch.id) : adminOrders;
   const handleExportOrders = async (mode: 'download' | 'whatsapp' | 'email') => {
@@ -1107,7 +1119,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono-tech text-[11px] font-bold px-2 py-0.5 rounded bg-[#065AA7] text-white">{order.reference}</span>
                         <span className="font-bold text-[#0A1E3C] truncate">{order.customerName}</span>
-                        {(() => { const failed = order.paymentMethod === 'pesapal' && order.paymentStatus === 'failed'; return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${failed ? 'bg-red-100 text-red-700' : order.status === 'Completed' ? 'bg-green-100 text-green-700' : order.status === 'Dispatched' ? 'bg-blue-100 text-blue-700' : order.status === 'Processing' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'}`}>{failed ? 'Failed' : order.status}</span>; })()}
+                        {(() => { const failed = order.paymentMethod === 'pesapal' && order.paymentStatus === 'failed'; return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${failed ? 'bg-red-100 text-red-700' : order.status === 'Cancelled' ? 'bg-red-100 text-red-700' : order.status === 'Completed' ? 'bg-green-100 text-green-700' : order.status === 'Dispatched' ? 'bg-blue-100 text-blue-700' : order.status === 'Processing' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'}`}>{failed ? 'Failed' : order.status}</span>; })()}
                       </div>
                       <div className="text-xs text-slate-500 mt-1 truncate">{order.branchName} • {order.deliveryMode} • {order.createdAt}</div>
                     </div>
@@ -1147,7 +1159,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <div className="px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700">Status: Failed (payment failed)</div>
                       ) : (
                         <select value={order.status} onChange={async (e) => { const status = e.target.value as CustomerOrder['status']; try { await api.adminUpdateOrderStatus(order.id, status); } catch {} onUpdateOrderStatus(order.id, status); setAdminOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, status } : o)); notify(`Order ${order.reference} status updated!`); }} className="px-3 py-2 rounded-xl bg-[#F4F7FB] border border-sky-300 text-xs font-bold text-[#065AA7]">
-                          <option value="Pending">Status: Pending</option><option value="Processing">Status: Processing</option><option value="Dispatched">Status: Dispatched</option><option value="Completed">Status: Completed</option>
+                          <option value="Pending">Status: Pending</option><option value="Processing">Status: Processing</option><option value="Dispatched">Status: Dispatched</option><option value="Completed">Status: Completed</option><option value="Cancelled">Status: Cancelled</option>
                         </select>
                       ); })()}
                       <button type="button" onClick={() => setConfirmDialog({
@@ -1174,6 +1186,47 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     <div className="mt-3 text-xs text-slate-600">
                       Payment: <strong>{order.paymentMethod === 'pesapal' ? 'Mobile Money (Pesapal)' : 'Pay Later / Proforma'}</strong> • Status: <strong>{(order.paymentStatus || 'unpaid').toUpperCase()}</strong>{order.paymentConfirmationCode ? ` • Ref: ${order.paymentConfirmationCode}` : ''}
                     </div>
+
+                    {(order.status === 'Cancelled' || (order.refundStatus && order.refundStatus !== 'None')) && order.paymentStatus === 'completed' && (
+                      <div className="mt-4 p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="text-sm font-bold text-[#0A1E3C]">Refund Process</h4>
+                            <p className="text-[11px] text-slate-500">Track and update refund progress for this cancelled, successfully paid order.</p>
+                          </div>
+                          <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${(order.refundStatus || 'None') === 'Refunded' ? 'bg-green-100 text-green-700 border-green-200' : (order.refundStatus || 'None') === 'Rejected' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`}>{order.refundStatus || 'None'}</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <label className="text-xs font-semibold text-slate-600">Refund Status
+                            <select value={refundForm.status} onChange={(e) => setRefundForm((f) => ({ ...f, status: e.target.value as any }))} className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs">
+                              <option value="Requested">Requested</option><option value="Approved">Approved</option><option value="Processing">Processing</option><option value="Refunded">Refunded</option><option value="Rejected">Rejected</option>
+                            </select>
+                          </label>
+                          <label className="text-xs font-semibold text-slate-600">Refund Amount (UGX)
+                            <input value={refundForm.amount} onChange={(e) => setRefundForm((f) => ({ ...f, amount: e.target.value.replace(/[^\d]/g, '') }))} className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs font-mono-tech" />
+                          </label>
+                        </div>
+                        <label className="block text-xs font-semibold text-slate-600">Reason
+                          <input value={refundForm.reason} onChange={(e) => setRefundForm((f) => ({ ...f, reason: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs" placeholder="Reason for refund/cancellation" />
+                        </label>
+                        <label className="block text-xs font-semibold text-slate-600">Notes / Progress Update
+                          <textarea value={refundForm.notes} onChange={(e) => setRefundForm((f) => ({ ...f, notes: e.target.value }))} rows={2} className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs" placeholder="Add notes for the customer/admin team" />
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" onClick={async () => { try { const updated = await api.adminUpdateOrderRefund(order.id, { refundStatus: refundForm.status, refundAmountUgx: refundForm.amount ? Number(refundForm.amount) : order.totalAmountUgx, refundReason: refundForm.reason, refundNotes: refundForm.notes }); setAdminOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, ...updated } : o)); setSelectedOrderDetail((prev) => prev && prev.id === order.id ? { ...prev, ...updated } : prev); notify(`Refund status updated: ${refundForm.status}`); } catch (e: any) { notify(e?.message || 'Failed to update refund'); } }} className="px-4 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer">Update Refund</button>
+                        </div>
+                        {Array.isArray(order.refundHistory) && order.refundHistory.length > 0 && (
+                          <div className="pt-2 border-t border-amber-200">
+                            <div className="text-[11px] font-bold uppercase text-slate-500 mb-2">Refund History</div>
+                            <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                              {order.refundHistory.slice().reverse().map((h, i) => (
+                                <div key={i} className="text-[11px] p-2 rounded-lg bg-white border border-amber-100 flex flex-wrap justify-between gap-2"><span><strong>{h.status}</strong>{h.note ? ` — ${h.note}` : ''}</span><span className="text-slate-400 font-mono-tech">{h.at ? new Date(h.at).toLocaleString() : ''}</span></div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

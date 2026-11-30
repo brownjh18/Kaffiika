@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Package, Clock, CheckCircle2, Truck, Loader2, RefreshCw, ShoppingBag, MapPin, Phone, Mail, ChevronRight, XCircle, AlertCircle } from 'lucide-react';
 import { PageHeaderBanner } from '../components/PageHeaderBanner';
 import type { AuthUser } from '../components/AuthModal';
-import type { CustomerOrder, PageRoute } from '../data/kaffiikaData';
+import type { CustomerOrder, PageRoute, RefundStatus } from '../data/kaffiikaData';
 import { api } from '../lib/api';
 
 interface Props {
@@ -12,11 +12,13 @@ interface Props {
 }
 
 const STEPS: CustomerOrder['status'][] = ['Pending', 'Processing', 'Dispatched', 'Completed'];
+const REFUND_STEPS: RefundStatus[] = ['Requested', 'Approved', 'Processing', 'Refunded'];
 
 function statusIcon(status: CustomerOrder['status']) {
   if (status === 'Completed') return <CheckCircle2 className="w-4 h-4" />;
   if (status === 'Dispatched') return <Truck className="w-4 h-4" />;
   if (status === 'Processing') return <Loader2 className="w-4 h-4" />;
+  if (status === 'Cancelled') return <XCircle className="w-4 h-4" />;
   return <Clock className="w-4 h-4" />;
 }
 
@@ -24,6 +26,7 @@ function statusTone(status: CustomerOrder['status']) {
   if (status === 'Completed') return 'bg-green-100 text-green-700 border-green-200';
   if (status === 'Dispatched') return 'bg-blue-100 text-blue-700 border-blue-200';
   if (status === 'Processing') return 'bg-amber-100 text-amber-700 border-amber-200';
+  if (status === 'Cancelled') return 'bg-red-100 text-red-700 border-red-200';
   return 'bg-slate-100 text-slate-700 border-slate-200';
 }
 
@@ -75,8 +78,9 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
     }
   };
 
-  const active = orders.filter((o) => o.status !== 'Completed');
+  const active = orders.filter((o) => o.status !== 'Completed' && o.status !== 'Cancelled');
   const completed = orders.filter((o) => o.status === 'Completed');
+  const cancelled = orders.filter((o) => o.status === 'Cancelled');
   const current = selected ? orders.find((o) => o.id === selected.id) || selected : null;
 
   return (
@@ -108,7 +112,7 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
             <div className="bg-white rounded-2xl border border-sky-200 p-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-bold text-[#0A1E3C]">Order History</h2>
-                <p className="text-xs text-slate-500">{orders.length} total order{orders.length !== 1 ? 's' : ''} • {active.length} active • {completed.length} completed</p>
+                <p className="text-xs text-slate-500">{orders.length} total order{orders.length !== 1 ? 's' : ''} • {active.length} active • {completed.length} completed • {cancelled.length} cancelled</p>
               </div>
               <button type="button" onClick={load} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E6EFF8] hover:bg-sky-100 text-[#065AA7] text-xs font-bold cursor-pointer"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh</button>
             </div>
@@ -124,7 +128,7 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <div className="lg:col-span-5 space-y-4">
-                  {[{ title: 'Current Orders', list: active }, { title: 'Completed Orders', list: completed }].filter((g) => g.list.length > 0).map((group) => (
+                  {[{ title: 'Current Orders', list: active }, { title: 'Completed Orders', list: completed }, { title: 'Cancelled Orders', list: cancelled }].filter((g) => g.list.length > 0).map((group) => (
                     <div key={group.title} className="space-y-3">
                       <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">{group.title}</h3>
                       {group.list.map((order) => (
@@ -168,25 +172,32 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
 
                       <div className="mb-5">
                         <div className="text-xs font-bold text-slate-600 mb-3">Order Progress</div>
-                        <div className="grid grid-cols-4 gap-2">
-                          {(() => {
-                            const isFailed = current.paymentMethod === 'pesapal' && current.paymentStatus === 'failed';
-                            const idx = STEPS.indexOf(current.status);
-                            return STEPS.map((step, i) => {
-                              const failedStep = isFailed && step === 'Pending';
-                              const done = !isFailed && i <= idx;
-                              const label = failedStep ? 'Failed' : step;
-                              return (
-                                <div key={step} className="text-center">
-                                  <div className={`mx-auto w-9 h-9 rounded-full flex items-center justify-center border-2 ${failedStep ? 'bg-red-100 border-red-500 text-red-600' : done ? 'bg-[#065AA7] border-[#065AA7] text-white' : 'bg-white border-sky-200 text-slate-300'}`}>
-                                    {failedStep ? <XCircle className="w-4 h-4" /> : statusIcon(step)}
+                        {current.status === 'Cancelled' ? (
+                          <div className="p-4 rounded-xl bg-red-50 border border-red-200">
+                            <div className="flex items-center gap-2 text-red-700 font-bold text-sm"><XCircle className="w-4 h-4" /> Order Cancelled</div>
+                            <p className="text-xs text-red-600 mt-1">This order has been cancelled.{current.paymentStatus === 'completed' ? ' Refund progress is shown below.' : ''}</p>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-4 gap-2">
+                            {(() => {
+                              const isFailed = current.paymentMethod === 'pesapal' && current.paymentStatus === 'failed';
+                              const idx = STEPS.indexOf(current.status);
+                              return STEPS.map((step, i) => {
+                                const failedStep = isFailed && step === 'Pending';
+                                const done = !isFailed && i <= idx;
+                                const label = failedStep ? 'Failed' : step;
+                                return (
+                                  <div key={step} className="text-center">
+                                    <div className={`mx-auto w-9 h-9 rounded-full flex items-center justify-center border-2 ${failedStep ? 'bg-red-100 border-red-500 text-red-600' : done ? 'bg-[#065AA7] border-[#065AA7] text-white' : 'bg-white border-sky-200 text-slate-300'}`}>
+                                      {failedStep ? <XCircle className="w-4 h-4" /> : statusIcon(step)}
+                                    </div>
+                                    <div className={`mt-1.5 text-[10px] font-bold ${failedStep ? 'text-red-600' : done ? 'text-[#065AA7]' : 'text-slate-400'}`}>{label}</div>
                                   </div>
-                                  <div className={`mt-1.5 text-[10px] font-bold ${failedStep ? 'text-red-600' : done ? 'text-[#065AA7]' : 'text-slate-400'}`}>{label}</div>
-                                </div>
-                              );
-                            });
-                          })()}
-                        </div>
+                                );
+                              });
+                            })()}
+                          </div>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-xs">
@@ -205,6 +216,38 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
                           )}
                         </div>
                       </div>
+
+                      {current.refundStatus && current.refundStatus !== 'None' && (
+                        <div className="mb-5 p-4 rounded-xl border border-amber-200 bg-amber-50/50">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                              <div className="text-xs font-bold uppercase tracking-wider text-amber-700">Refund Progress</div>
+                              <div className="text-xs text-slate-600 mt-0.5">Refund for cancelled/successfully paid order.</div>
+                            </div>
+                            <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${current.refundStatus === 'Refunded' ? 'bg-green-100 text-green-700 border-green-200' : current.refundStatus === 'Rejected' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`}>{current.refundStatus}</span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-2 mb-3">
+                            {REFUND_STEPS.map((step, i) => {
+                              const currentIdx = REFUND_STEPS.indexOf((current.refundStatus as any) || 'Requested');
+                              const rejected = current.refundStatus === 'Rejected';
+                              const done = !rejected && currentIdx >= i;
+                              return (
+                                <div key={step} className="text-center">
+                                  <div className={`mx-auto w-8 h-8 rounded-full flex items-center justify-center border-2 text-[10px] font-bold ${rejected ? 'bg-red-50 border-red-200 text-red-400' : done ? 'bg-[#065AA7] border-[#065AA7] text-white' : 'bg-white border-amber-200 text-slate-300'}`}>{i + 1}</div>
+                                  <div className={`mt-1 text-[10px] font-bold ${rejected ? 'text-red-400' : done ? 'text-[#065AA7]' : 'text-slate-400'}`}>{step}</div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                          {current.refundStatus === 'Rejected' && <div className="text-xs text-red-600 font-semibold mb-2">Refund request was rejected. Contact support for assistance.</div>}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <div className="p-2.5 rounded-lg bg-white border border-amber-100"><span className="text-slate-400 font-bold uppercase text-[10px]">Amount</span><div className="font-mono-tech font-bold text-[#0A1E3C]">UGX {(current.refundAmountUgx ?? current.totalAmountUgx).toLocaleString()}</div></div>
+                            <div className="p-2.5 rounded-lg bg-white border border-amber-100"><span className="text-slate-400 font-bold uppercase text-[10px]">Last Update</span><div className="font-semibold text-[#0A1E3C]">{current.refundUpdatedAt ? new Date(current.refundUpdatedAt).toLocaleString() : '-'}</div></div>
+                          </div>
+                          {current.refundReason && <div className="mt-2 text-xs text-slate-600"><span className="font-bold">Reason:</span> {current.refundReason}</div>}
+                          {current.refundNotes && <div className="mt-1 text-xs text-slate-600"><span className="font-bold">Notes:</span> {current.refundNotes}</div>}
+                        </div>
+                      )}
 
                       <div>
                         <div className="text-xs font-bold text-slate-600 mb-2">Order Items</div>

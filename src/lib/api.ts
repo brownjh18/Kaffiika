@@ -82,6 +82,7 @@ export const api = {
   adminOrders: () => request('/api/admin/orders'),
   adminLogs: () => request('/api/admin/logs'),
   adminUpdateOrderStatus: (id: string, status: string) => request(`/api/admin/orders/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
+  adminUpdateOrderRefund: (id: string, body: any) => request(`/api/admin/orders/${id}/refund`, { method: 'PUT', body: JSON.stringify(body) }),
   adminDeleteOrder: (id: string) => request(`/api/admin/orders/${id}`, { method: 'DELETE' }),
   adminUpsert: (entity: 'products'|'branches'|'blogs'|'team', item: any) => request(`/api/admin/${entity}`, { method: 'POST', body: JSON.stringify(item) }),
   adminDelete: (entity: 'products'|'branches'|'blogs'|'team'|'users', id: string) => request(`/api/admin/${entity}/${id}`, { method: 'DELETE' }),
