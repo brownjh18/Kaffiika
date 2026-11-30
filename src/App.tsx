@@ -770,7 +770,14 @@ export function App() {
           <ContactPage onNavigate={handleNavigate} />
         )}
 
-        {currentPage === '/admin' && (
+        {currentPage === '/admin' && (!authReady ? (
+          <div className="min-h-[60vh] flex items-center justify-center bg-[#F4F7FB]">
+            <div className="text-center">
+              <div className="w-10 h-10 border-4 border-sky-200 border-t-[#065AA7] rounded-full animate-spin mx-auto mb-3" />
+              <p className="text-sm font-semibold text-slate-600">Loading admin dashboard...</p>
+            </div>
+          </div>
+        ) : adminSignedIn ? (
           <AdminPage
             currentUser={currentUser}
             products={products}
@@ -796,7 +803,11 @@ export function App() {
             onNavigate={handleNavigate}
             onLogout={handleLogout}
           />
-        )}
+        ) : (
+          <div className="min-h-[60vh] flex items-center justify-center bg-[#F4F7FB]">
+            <div className="text-sm font-semibold text-slate-600">Redirecting...</div>
+          </div>
+        ))}
 
         {currentPage === '/track-order' && (
           <TrackOrderPage currentUser={currentUser} onNavigate={handleNavigate} onOpenAuth={() => setIsAuthModalOpen(true)} />
