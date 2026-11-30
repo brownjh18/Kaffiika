@@ -96,8 +96,14 @@ adminRouter.put('/orders/:id/status', async (req, res, next) => {
     const { data: row, error } = await supabase.from('orders').select('data').eq('id', req.params.id).maybeSingle();
     if (error) throw error;
     if (!row) return res.status(404).json({ error: 'Order not found' });
-    const order = { ...row.data, status };
-    const { error: upErr } = await supabase.from('orders').update({ status, data: order, updated_at: nowIso() }).eq('id', req.params.id);
+    const prev = row.data || {};
+    const now = nowIso();
+    const order = {
+      ...prev,
+      status,
+      ...(status === 'Cancelled' && prev.status === 'Pending' && prev.paymentStatus === 'completed' ? { cancelledWhilePending: true } : {}),
+    };
+    const { error: upErr } = await supabase.from('orders').update({ status, data: order, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.status.update', entityType: 'order', entityId: req.params.id, details: { status }, ip: req.ip });
     res.json(order);
@@ -113,11 +119,15 @@ adminRouter.put('/orders/:id/refund', async (req, res, next) => {
     if (error) throw error;
     if (!row) return res.status(404).json({ error: 'Order not found' });
     const prev = row.data || {};
+    const isEligible = prev.paymentStatus === 'completed' && prev.status === 'Cancelled' && prev.cancelledWhilePending === true;
+    if (!isEligible && refundStatus !== 'None') {
+      return res.status(400).json({ error: 'Refund is only available for orders cancelled while Pending after successful payment.' });
+    }
     const now = nowIso();
     const historyEntry = { status: refundStatus, note: refundNotes || refundReason || '', at: now, by: req.user.email || req.user.id };
     const order = {
       ...prev,
-      status: prev.status === 'Completed' ? prev.status : (refundStatus === 'None' ? prev.status : 'Cancelled'),
+      status: refundStatus === 'None' ? prev.status : 'Cancelled',
       refundStatus,
       refundAmountUgx: refundAmountUgx !== undefined && refundAmountUgx !== null && refundAmountUgx !== '' ? Number(refundAmountUgx) : (prev.refundAmountUgx ?? prev.totalAmountUgx),
       refundReason: refundReason ?? prev.refundReason ?? '',
@@ -126,8 +136,6 @@ adminRouter.put('/orders/:id/refund', async (req, res, next) => {
       refundUpdatedAt: now,
       refundHistory: [...(Array.isArray(prev.refundHistory) ? prev.refundHistory : []), historyEntry],
     };
-    // If marking refunded, keep cancelled status
-    if (refundStatus === 'Refunded') order.status = 'Cancelled';
     if (refundStatus === 'None') {
       order.refundAmountUgx = undefined;
       order.refundReason = undefined;

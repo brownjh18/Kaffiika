@@ -2,6 +2,8 @@ import express from 'express';
 import { supabase, logAudit } from '../db.js';
 import { requireAuth, makeId } from '../auth.js';
 
+function nowIso() { return new Date().toISOString(); }
+
 export const ordersRouter = express.Router();
 ordersRouter.use(requireAuth);
 
@@ -40,5 +42,36 @@ ordersRouter.get('/mine', async (req, res, next) => {
     const { data, error } = await supabase.from('orders').select('data').eq('user_id', req.user.id).order('created_at', { ascending: false });
     if (error) throw error;
     res.json((data || []).map((r) => r.data));
+  } catch (e) { next(e); }
+});
+
+ordersRouter.post('/:id/cancel-refund', async (req, res, next) => {
+  try {
+    const { reason } = req.body || {};
+    const { data: row, error } = await supabase.from('orders').select('*').eq('id', req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!row) return res.status(404).json({ error: 'Order not found' });
+    const order = row.data || {};
+    if (order.userId !== req.user.id) return res.status(403).json({ error: 'Forbidden' });
+    if (order.paymentStatus !== 'completed') return res.status(400).json({ error: 'Refund is only available for successfully paid orders.' });
+    if (order.status !== 'Pending') return res.status(400).json({ error: 'Refund can only be requested when the order is still Pending.' });
+    if (order.refundStatus && order.refundStatus !== 'None') return res.status(400).json({ error: 'Refund has already been requested for this order.' });
+
+    const now = nowIso();
+    const updated = {
+      ...order,
+      status: 'Cancelled',
+      cancelledWhilePending: true,
+      refundStatus: 'Requested',
+      refundAmountUgx: Number(order.totalAmountUgx) || 0,
+      refundReason: String(reason || '').trim() || 'Cancelled by customer while pending',
+      refundRequestedAt: now,
+      refundUpdatedAt: now,
+      refundHistory: [...(Array.isArray(order.refundHistory) ? order.refundHistory : []), { status: 'Requested', note: String(reason || '').trim() || 'Cancelled by customer while pending', at: now, by: req.user.email || req.user.id }],
+    };
+    const { error: upErr } = await supabase.from('orders').update({ status: 'Cancelled', data: updated, total_amount_ugx: Number(updated.totalAmountUgx) || 0, updated_at: now }).eq('id', req.params.id);
+    if (upErr) throw upErr;
+    await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.cancel_refund.request', entityType: 'order', entityId: req.params.id, details: { refundStatus: 'Requested', amount: updated.refundAmountUgx }, ip: req.ip });
+    res.json(updated);
   } catch (e) { next(e); }
 });

@@ -171,6 +171,68 @@ export async function generateLogsReportPdf(logs: any[], branch: Branch | null) 
   return { doc, filename };
 }
 
+export async function generatePipelineReportPdf(orders: CustomerOrder[], branch: Branch | null) {
+  const { doc, margin, y } = await createBaseDoc('Transaction Pipeline Report', branch);
+  const quotes = orders.filter((o) => !(o.paymentMethod === 'pesapal' && o.paymentStatus === 'completed'));
+  const mobileCompleted = orders.filter((o) => o.paymentMethod === 'pesapal' && o.paymentStatus === 'completed');
+  const sum = (arr: CustomerOrder[]) => arr.reduce((s, o) => s + (Number(o.totalAmountUgx) || 0), 0);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(10, 30, 60);
+  doc.text('Pipeline Summary', margin, y);
+  autoTable(doc, {
+    startY: y + 8,
+    margin: { left: margin, right: margin },
+    head: [['Pipeline', 'Count', 'Total Bags', 'Total Amount (UGX)']],
+    body: [
+      ['Order Quotes / Proformas Sent', String(quotes.length), String(quotes.reduce((s, o) => s + (Number(o.totalBags) || 0), 0)), sum(quotes).toLocaleString()],
+      ['Mobile Money Completed (Pesapal)', String(mobileCompleted.length), String(mobileCompleted.reduce((s, o) => s + (Number(o.totalBags) || 0), 0)), sum(mobileCompleted).toLocaleString()],
+      ['All Orders', String(orders.length), String(orders.reduce((s, o) => s + (Number(o.totalBags) || 0), 0)), sum(orders).toLocaleString()],
+    ],
+    styles: { fontSize: 9, cellPadding: 5 },
+    headStyles: { fillColor: [6, 90, 167], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [244, 247, 251] },
+    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
+  });
+
+  let nextY = ((doc as any).lastAutoTable?.finalY || y + 40) + 24;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('Order Quotes / Proformas Sent', margin, nextY);
+  autoTable(doc, {
+    startY: nextY + 8,
+    margin: { left: margin, right: margin },
+    head: [['Reference', 'Date', 'Customer', 'Branch', 'Payment', 'Status', 'Total (UGX)']],
+    body: quotes.map((o) => [o.reference || o.id, fmtDate(o.createdAt), o.customerName || '-', o.branchName || '-', `${o.paymentMethod || 'pay_later'} / ${o.paymentStatus || 'unpaid'}`, o.status || '-', (Number(o.totalAmountUgx) || 0).toLocaleString()]),
+    styles: { fontSize: 7.5, cellPadding: 3, overflow: 'linebreak' },
+    headStyles: { fillColor: [245, 158, 11], textColor: [30, 41, 59], fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [255, 251, 235] },
+    columnStyles: { 6: { halign: 'right' } },
+  });
+
+  nextY = ((doc as any).lastAutoTable?.finalY || nextY + 40) + 24;
+  if (nextY > doc.internal.pageSize.getHeight() - 120) { doc.addPage(); nextY = 50; }
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(10, 30, 60);
+  doc.text('Mobile Money Completed Orders', margin, nextY);
+  autoTable(doc, {
+    startY: nextY + 8,
+    margin: { left: margin, right: margin },
+    head: [['Reference', 'Date', 'Customer', 'Branch', 'Payment Ref', 'Status', 'Total (UGX)']],
+    body: mobileCompleted.map((o) => [o.reference || o.id, fmtDate(o.createdAt), o.customerName || '-', o.branchName || '-', o.paymentConfirmationCode || o.pesapalOrderTrackingId || '-', o.status || '-', (Number(o.totalAmountUgx) || 0).toLocaleString()]),
+    styles: { fontSize: 7.5, cellPadding: 3, overflow: 'linebreak' },
+    headStyles: { fillColor: [22, 163, 74], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [240, 253, 244] },
+    columnStyles: { 6: { halign: 'right' } },
+  });
+
+  addFooter(doc);
+  const filename = `kaffiika-transaction-pipeline-${safeName(branch?.name || 'all-branches')}-${new Date().toISOString().slice(0, 10)}.pdf`;
+  return { doc, filename };
+}
+
 export function downloadPdf(doc: jsPDF, filename: string) {
   doc.save(filename);
 }

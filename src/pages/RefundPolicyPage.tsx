@@ -13,12 +13,12 @@ export const RefundPolicyPage: React.FC<Props> = ({ onNavigate }) => (
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-[#0A1E3C]">1. Eligibility</h2>
-          <p>Refunds may be considered for orders that were <strong>successfully paid</strong> and later <strong>cancelled</strong> before dispatch, or where delivery could not be fulfilled by Kaffiika Animal Feeds. Orders already dispatched or collected may be handled under our Delivery & Pickup Policy for returns/issues.</p>
+          <p>Refunds are eligible only when a customer cancels an order that is still on <strong>Pending</strong> status and the payment was <strong>successfully completed</strong> (e.g. Mobile Money payment confirmed). Orders that have moved to Processing, Dispatched, or Completed are not eligible for this automatic refund flow and may be handled case-by-case under Delivery & Pickup Policy.</p>
         </section>
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-[#0A1E3C]">2. Refund Request Process</h2>
-          <p>To request a refund, contact our team with your order reference, payment details, and reason for cancellation. For paid mobile money orders, provide the phone number/account used for payment where possible.</p>
+          <p>Eligible customers can request a refund by cancelling the pending paid order from their Track Order page or by contacting our team with order/payment details. For paid mobile money orders, provide the phone number/account used for payment where possible.</p>
           <ul className="list-disc pl-5 space-y-1">
             <li>Order reference (e.g. KAF-XXXXXX)</li>
             <li>Customer name and contact number</li>
@@ -46,7 +46,7 @@ export const RefundPolicyPage: React.FC<Props> = ({ onNavigate }) => (
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-[#0A1E3C]">5. Timeline</h2>
-          <p>Refund review typically begins after we receive all required order and payment details. Processing times depend on order status, payment channel, and provider settlement timelines. We will communicate updates through your order tracking details and/or direct contact.</p>
+          <p>Eligible refunds are processed within <strong>3 business days</strong> after the refund request is submitted/received, subject to payment provider confirmation and verification requirements. We will communicate updates through your order tracking details and/or direct contact.</p>
         </section>
 
         <section className="space-y-2">

@@ -75,6 +75,7 @@ export const api = {
   initiatePesapalPayment: (body: any) => request('/api/payments/pesapal/initiate', { method: 'POST', body: JSON.stringify(body) }),
   pesapalPaymentStatus: (orderId: string) => request(`/api/payments/pesapal/status/${encodeURIComponent(orderId)}`),
   myOrders: () => request('/api/orders/mine'),
+  cancelOrderRefund: (id: string, reason?: string) => request(`/api/orders/${id}/cancel-refund`, { method: 'POST', body: JSON.stringify({ reason }) }),
 
   adminMe: () => request('/api/admin/me'),
   adminUpdateUserRole: (id: string, role: 'user' | 'admin') => request(`/api/admin/users/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) }),

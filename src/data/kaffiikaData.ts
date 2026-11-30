@@ -148,6 +148,7 @@ export interface CustomerOrder {
   refundUpdatedAt?: string;
   refundNotes?: string;
   refundHistory?: RefundHistoryEntry[];
+  cancelledWhilePending?: boolean;
   items: {
     productId: number;
     productName: string;

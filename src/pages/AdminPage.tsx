@@ -43,7 +43,7 @@ import {
   KAFFIIKA_ASSETS,
 } from '../data/kaffiikaData';
 import { api, type ApiUser } from '../lib/api';
-import { generateOrdersReportPdf, generateLogsReportPdf, downloadPdf, shareOrSendPdf } from '../lib/reportPdf';
+import { generateOrdersReportPdf, generateLogsReportPdf, generatePipelineReportPdf, downloadPdf, shareOrSendPdf } from '../lib/reportPdf';
 
 interface AdminPageProps {
   currentUser: ApiUser | null;
@@ -208,6 +208,31 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       notify(mode === 'download' ? 'Logs report downloaded.' : `Logs report prepared for ${mode}.`);
     } catch (e: any) {
       notify(e?.message || 'Failed to generate logs report.');
+    } finally {
+      setReportBusy(null);
+    }
+  };
+
+  const quoteOrders = adminOrders.filter((o) => !(o.paymentMethod === 'pesapal' && o.paymentStatus === 'completed'));
+  const mobileMoneyCompletedOrders = adminOrders.filter((o) => o.paymentMethod === 'pesapal' && o.paymentStatus === 'completed');
+  const handleExportPipeline = async (mode: 'download' | 'whatsapp' | 'email') => {
+    try {
+      setReportBusy(`pipeline-${mode}`);
+      const { doc, filename } = await generatePipelineReportPdf(adminOrders, selectedReportBranch);
+      if (mode === 'download') {
+        downloadPdf(doc, filename);
+      } else {
+        await shareOrSendPdf(doc, filename, {
+          method: mode,
+          phone: selectedReportBranch?.phones?.[0],
+          email: selectedReportBranch?.email,
+          subject: `Kaffiika Transaction Pipeline Report - ${selectedReportBranch?.name || 'Branch'}`,
+          message: `Kaffiika Transaction Pipeline report: ${quoteOrders.length} quote/proforma orders, ${mobileMoneyCompletedOrders.length} mobile money completed orders.`,
+        });
+      }
+      notify(mode === 'download' ? 'Pipeline report downloaded.' : `Pipeline report prepared for ${mode}.`);
+    } catch (e: any) {
+      notify(e?.message || 'Failed to generate pipeline report.');
     } finally {
       setReportBusy(null);
     }
@@ -1111,6 +1136,37 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </div>
             </div>
 
+            <div className="bg-white p-5 rounded-2xl border border-sky-200 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-bold text-[#0A1E3C]">Transaction Pipeline Summary</h3>
+                  <p className="text-xs text-slate-500">Separated accountability view for order quotes/proformas sent and mobile money completed payments.</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Order Quotes / Proformas Sent</div>
+                  <div className="text-2xl font-bold text-[#0A1E3C] mt-1">{quoteOrders.length}</div>
+                  <div className="text-xs text-slate-600 font-mono-tech mt-1">UGX {quoteOrders.reduce((s, o) => s + (Number(o.totalAmountUgx) || 0), 0).toLocaleString()}</div>
+                </div>
+                <div className="p-4 rounded-xl bg-green-50 border border-green-200">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-green-700">Mobile Money Completed</div>
+                  <div className="text-2xl font-bold text-[#0A1E3C] mt-1">{mobileMoneyCompletedOrders.length}</div>
+                  <div className="text-xs text-slate-600 font-mono-tech mt-1">UGX {mobileMoneyCompletedOrders.reduce((s, o) => s + (Number(o.totalAmountUgx) || 0), 0).toLocaleString()}</div>
+                </div>
+                <div className="p-4 rounded-xl bg-[#F4F7FB] border border-sky-200">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#065AA7]">All Orders</div>
+                  <div className="text-2xl font-bold text-[#0A1E3C] mt-1">{adminOrders.length}</div>
+                  <div className="text-xs text-slate-600 font-mono-tech mt-1">UGX {adminOrders.reduce((s, o) => s + (Number(o.totalAmountUgx) || 0), 0).toLocaleString()}</div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={!!reportBusy} onClick={() => handleExportPipeline('download')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer disabled:opacity-60"><Download className="w-4 h-4" />{reportBusy === 'pipeline-download' ? 'Generating...' : 'Download Pipeline Report'}</button>
+                <button type="button" disabled={!!reportBusy || !selectedReportBranch?.email} onClick={() => handleExportPipeline('email')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-50 text-[#065AA7] text-xs font-bold cursor-pointer disabled:opacity-60"><Mail className="w-4 h-4" />{reportBusy === 'pipeline-email' ? 'Preparing...' : 'Send via Email'}</button>
+                <button type="button" disabled={!!reportBusy || !selectedReportBranch?.phones?.[0]} onClick={() => handleExportPipeline('whatsapp')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#061A36] text-xs font-bold cursor-pointer disabled:opacity-60"><MessageCircle className="w-4 h-4" />{reportBusy === 'pipeline-whatsapp' ? 'Preparing...' : 'Send via WhatsApp'}</button>
+              </div>
+            </div>
+
             <div className="bg-white rounded-2xl border border-sky-200 overflow-hidden">
               <div className="divide-y divide-sky-100">
                 {adminOrders.map((order) => (
@@ -1187,7 +1243,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       Payment: <strong>{order.paymentMethod === 'pesapal' ? 'Mobile Money (Pesapal)' : 'Pay Later / Proforma'}</strong> • Status: <strong>{(order.paymentStatus || 'unpaid').toUpperCase()}</strong>{order.paymentConfirmationCode ? ` • Ref: ${order.paymentConfirmationCode}` : ''}
                     </div>
 
-                    {(order.status === 'Cancelled' || (order.refundStatus && order.refundStatus !== 'None')) && order.paymentStatus === 'completed' && (
+                    {order.paymentStatus === 'completed' && (order.cancelledWhilePending === true || (order.refundStatus && order.refundStatus !== 'None')) && (
                       <div className="mt-4 p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>

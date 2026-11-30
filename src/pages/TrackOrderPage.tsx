@@ -36,6 +36,7 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
   const [selected, setSelected] = useState<CustomerOrder | null>(null);
   const [paymentMsg, setPaymentMsg] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const load = async () => {
     if (!currentUser) return;
@@ -75,6 +76,21 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
       setPaymentMsg(e?.message || 'Could not start payment retry.');
     } finally {
       setRetryingId(null);
+    }
+  };
+
+  const cancelAndRefund = async (order: CustomerOrder) => {
+    const reason = window.prompt('Reason for cancellation/refund request (optional):', 'Changed my mind') || '';
+    if (!window.confirm('Cancel this pending paid order and request a refund? Refunds are processed within 3 business days after request.')) return;
+    try {
+      setCancellingId(order.id);
+      const updated = await api.cancelOrderRefund(order.id, reason);
+      setOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, ...updated } : o));
+      setPaymentMsg(`Refund requested for ${order.reference}. You can track refund progress below.`);
+    } catch (e: any) {
+      setPaymentMsg(e?.message || 'Could not request refund.');
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -212,6 +228,11 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
                           {current.paymentMethod === 'pesapal' && current.paymentStatus === 'failed' && (
                             <button type="button" disabled={retryingId === current.id} onClick={() => retryPayment(current)} className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] disabled:opacity-60 text-white text-xs font-bold cursor-pointer">
                               {retryingId === current.id ? 'Starting Payment...' : 'Retry Mobile Money Payment'}
+                            </button>
+                          )}
+                          {current.status === 'Pending' && current.paymentStatus === 'completed' && (!current.refundStatus || current.refundStatus === 'None') && (
+                            <button type="button" disabled={cancellingId === current.id} onClick={() => cancelAndRefund(current)} className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 disabled:opacity-60 text-red-700 text-xs font-bold cursor-pointer">
+                              {cancellingId === current.id ? 'Requesting Refund...' : 'Cancel Order & Request Refund'}
                             </button>
                           )}
                         </div>
