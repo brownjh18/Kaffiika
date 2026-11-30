@@ -19,7 +19,7 @@ export function applyThemeMode(mode: ThemeMode) {
   document.documentElement.classList.toggle('dark', resolved === 'dark');
   document.documentElement.dataset.theme = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B1220' : '#065AA7');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#050505' : '#065AA7');
 }
 
 export function initThemeListener(onChange: () => void) {
