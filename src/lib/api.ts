@@ -36,7 +36,9 @@ async function request(path: string, opts: RequestInit = {}) {
   if (!res.ok) {
     const msg = (data && typeof data === 'object' && (data.error || data.message))
       || (res.status === 404 || res.status === 405 ? 'Backend API not available on this deployment. Deploy the backend and set VITE_API_URL, or run the API server locally.' : `Request failed (${res.status})`);
-    throw new Error(msg);
+    const err: any = new Error(msg);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }

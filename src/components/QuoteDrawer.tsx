@@ -128,7 +128,6 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
     e.preventDefault();
     setPayError(null);
     if (!currentUser) { setPayError('Please sign in to place an order or pay with mobile money.'); return; }
-    if (!farmerPhone.trim()) { setPayError('Please add a mobile phone number for this order.'); return; }
     const ref = `KAF-${Math.floor(100000 + Math.random() * 900000)}`;
     const now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -426,11 +425,10 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">
-                    Phone Number *
+                    Phone Number
                   </label>
                   <input
                     type="tel"
-                    required
                     value={farmerPhone}
                     onChange={(e) => setFarmerPhone(e.target.value)}
                     placeholder="e.g. +256 772 000 000"

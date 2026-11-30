@@ -177,6 +177,7 @@ export function App() {
 
   // Auth, Modal & Quote Drawer State
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(() => !getToken());
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(
@@ -185,6 +186,14 @@ export function App() {
   const [isQuoteDrawerOpen, setIsQuoteDrawerOpen] = useState<boolean>(false);
   const [quoteItems, setQuoteItems] = useState<QuoteItem[]>([]);
   const adminSignedIn = !!currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin' || String(currentUser.email || '').toLowerCase() === 'brownjh18@gmail.com');
+  useEffect(() => {
+    if (!authReady) return;
+    if (currentPage === '/admin' && !adminSignedIn) {
+      window.history.replaceState({}, '', '/');
+      setCurrentPage('/');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [authReady, currentPage, adminSignedIn]);
   const [selectedBranchId, setSelectedBranchId] =
     useState<string>('hq-kampala');
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
@@ -204,13 +213,15 @@ export function App() {
 
   useEffect(() => {
     const token = getToken();
-    if (!token) return;
+    if (!token) { setAuthReady(true); return; }
     (async () => {
       try {
         const r = await api.me();
         if (r?.user) setCurrentUser(r.user);
-      } catch {
-        setToken('');
+      } catch (e: any) {
+        if (e?.status === 401 || e?.status === 403) setToken('');
+      } finally {
+        setAuthReady(true);
       }
     })();
   }, []);
