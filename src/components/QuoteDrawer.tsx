@@ -18,6 +18,7 @@ import {
   Branch,
   COMPANY_INFO,
   CustomerOrder,
+  PageRoute,
 } from '../data/kaffiikaData';
 import type { AuthUser } from './AuthModal';
 
@@ -39,6 +40,7 @@ interface QuoteDrawerProps {
   onCreateOrder: (order: CustomerOrder) => void;
   onPayWithMobileMoney?: (order: CustomerOrder) => Promise<string | void>;
   onOpenProfile?: () => void;
+  onNavigate?: (page: PageRoute) => void;
   currentUser?: AuthUser | null;
 }
 
@@ -55,6 +57,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
   onCreateOrder,
   onPayWithMobileMoney,
   onOpenProfile,
+  onNavigate,
   currentUser,
 }) => {
   const [farmerName, setFarmerName] = useState('');
@@ -278,7 +281,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
               </p>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => { onClose(); onNavigate?.('/products'); }}
                 className="px-5 py-2.5 rounded-xl bg-[#065AA7] text-white text-sm font-bold cursor-pointer"
               >
                 Explore Feed Catalog

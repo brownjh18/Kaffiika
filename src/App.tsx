@@ -974,6 +974,7 @@ export function App() {
         onCreateOrder={handleCreateOrder}
         onPayWithMobileMoney={handlePayWithMobileMoney}
         onOpenProfile={() => setIsProfileModalOpen(true)}
+        onNavigate={handleNavigate}
         currentUser={currentUser}
       />
 
