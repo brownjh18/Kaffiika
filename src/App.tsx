@@ -359,6 +359,12 @@ export function App() {
     }
   };
 
+  const handlePayWithMobileMoney = async (newOrder: CustomerOrder) => {
+    const res = await api.initiatePesapalPayment(newOrder);
+    if (res?.order) setOrders((prev) => [res.order, ...prev.filter((o) => o.id !== res.order.id)]);
+    return res?.redirectUrl as string | undefined;
+  };
+
   const handleUpdateOrderStatus = (orderId: string, status: CustomerOrder['status']) => {
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
     void api.adminUpdateOrderStatus(orderId, status).catch(console.error);
@@ -955,6 +961,7 @@ export function App() {
         selectedBranchId={selectedBranchId}
         onSelectBranch={setSelectedBranchId}
         onCreateOrder={handleCreateOrder}
+        onPayWithMobileMoney={handlePayWithMobileMoney}
         currentUser={currentUser}
       />
 

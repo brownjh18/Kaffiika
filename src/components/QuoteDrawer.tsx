@@ -35,6 +35,7 @@ interface QuoteDrawerProps {
   selectedBranchId: string;
   onSelectBranch: (branchId: string) => void;
   onCreateOrder: (order: CustomerOrder) => void;
+  onPayWithMobileMoney?: (order: CustomerOrder) => Promise<string | void>;
   currentUser?: AuthUser | null;
 }
 
@@ -49,6 +50,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
   selectedBranchId,
   onSelectBranch,
   onCreateOrder,
+  onPayWithMobileMoney,
   currentUser,
 }) => {
   const [farmerName, setFarmerName] = useState('');
@@ -58,6 +60,9 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
     'Branch Pickup'
   );
   const [submittedOrderRef, setSubmittedOrderRef] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'pay_later' | 'pesapal'>('pay_later');
+  const [busy, setBusy] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   useEffect(() => {
     if (currentUser) {
@@ -114,16 +119,13 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
     return `https://wa.me/${targetPhone}?text=${encodeURIComponent(lines)}`;
   };
 
-  const handleProformaSubmit = (e: React.FormEvent) => {
+  const handleProformaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPayError(null);
+    if (!currentUser) { setPayError('Please sign in to place an order or pay with mobile money.'); return; }
     const ref = `KAF-${Math.floor(100000 + Math.random() * 900000)}`;
     const now = new Date();
-    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
-      2,
-      '0'
-    )}-${String(now.getDate()).padStart(2, '0')} ${String(
-      now.getHours()
-    ).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
     const newOrder: CustomerOrder = {
       id: `ord-${Date.now()}`,
@@ -137,6 +139,9 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
       deliveryMode,
       createdAt: dateStr,
       status: 'Pending',
+      paymentMethod: paymentMethod,
+      paymentStatus: paymentMethod === 'pesapal' ? 'pending' : 'unpaid',
+      paymentProvider: paymentMethod === 'pesapal' ? 'pesapal' : undefined,
       items: items.map((i) => ({
         productId: i.product.id,
         productName: i.product.name,
@@ -149,6 +154,23 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
       totalWeightKg,
       totalAmountUgx,
     };
+
+    if (paymentMethod === 'pesapal' && onPayWithMobileMoney) {
+      try {
+        setBusy(true);
+        const redirectUrl = await onPayWithMobileMoney(newOrder);
+        if (redirectUrl) {
+          window.location.href = redirectUrl;
+          return;
+        }
+        setPayError('Could not start mobile money payment. Please try again or submit order instead.');
+      } catch (err: any) {
+        setPayError(err?.message || 'Mobile money payment failed to start.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
 
     onCreateOrder(newOrder);
     setSubmittedOrderRef(ref);
@@ -422,34 +444,46 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
                   />
                 </div>
 
+                <div className="bg-white p-4 rounded-xl border border-sky-200 space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Payment Option</div>
+                  <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${paymentMethod === 'pesapal' ? 'border-[#065AA7] bg-[#F4F7FB]' : 'border-sky-200'}`}>
+                    <input type="radio" name="paymentMethod" checked={paymentMethod === 'pesapal'} onChange={() => setPaymentMethod('pesapal')} className="mt-1" />
+                    <div>
+                      <div className="font-bold text-sm text-[#0A1E3C]">Pay Now with Mobile Money</div>
+                      <div className="text-xs text-slate-500">MTN Mobile Money or Airtel Money via Pesapal secure checkout.</div>
+                    </div>
+                  </label>
+                  <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${paymentMethod === 'pay_later' ? 'border-[#065AA7] bg-[#F4F7FB]' : 'border-sky-200'}`}>
+                    <input type="radio" name="paymentMethod" checked={paymentMethod === 'pay_later'} onChange={() => setPaymentMethod('pay_later')} className="mt-1" />
+                    <div>
+                      <div className="font-bold text-sm text-[#0A1E3C]">Submit Order / Request Proforma</div>
+                      <div className="text-xs text-slate-500">Place your order now and pay later at branch or on delivery.</div>
+                    </div>
+                  </label>
+                </div>
+
                 {/* Totals Card */}
                 <div className="p-4 rounded-xl bg-[#061A36] text-white space-y-2 mt-4">
                   <div className="flex justify-between text-xs text-sky-200">
-                    <span className="flex items-center gap-1">
-                      <Scale className="w-3.5 h-3.5 text-[#F59E0B]" />
-                      Total Tonnage / Weight:
-                    </span>
-                    <span className="font-mono-tech font-bold text-white">
-                      {totalWeightKg.toLocaleString()} kg ({totalBags} bags)
-                    </span>
+                    <span className="flex items-center gap-1"><Scale className="w-3.5 h-3.5 text-[#F59E0B]" />Total Tonnage / Weight:</span>
+                    <span className="font-mono-tech font-bold text-white">{totalWeightKg.toLocaleString()} kg ({totalBags} bags)</span>
                   </div>
                   <div className="flex justify-between items-baseline pt-2 border-t border-white/15">
-                    <span className="text-xs uppercase tracking-wider text-sky-200 font-bold">
-                      Estimated Total:
-                    </span>
-                    <span className="font-mono-tech text-xl font-bold text-[#F59E0B]">
-                      UGX {totalAmountUgx.toLocaleString()}
-                    </span>
+                    <span className="text-xs uppercase tracking-wider text-sky-200 font-bold">Estimated Total:</span>
+                    <span className="font-mono-tech text-xl font-bold text-[#F59E0B]">UGX {totalAmountUgx.toLocaleString()}</span>
                   </div>
                 </div>
+
+                {payError && <div className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5">{payError}</div>}
 
                 <div className="pt-2 space-y-2.5">
                   <button
                     type="submit"
-                    className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
+                    disabled={busy}
+                    className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#065AA7] hover:bg-[#044685] disabled:opacity-60 text-white font-bold text-sm shadow-md transition-all cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
-                    Submit Order & Generate Proforma Quote
+                    {busy ? 'Processing...' : paymentMethod === 'pesapal' ? 'Pay with Mobile Money (MTN/Airtel)' : 'Submit Order & Generate Proforma Quote'}
                   </button>
                   <a
                     href={buildWhatsAppUrl()}

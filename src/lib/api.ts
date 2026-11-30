@@ -50,6 +50,8 @@ export const api = {
   me: () => request('/api/auth/me'),
   updateProfile: (body: any) => request('/api/auth/profile', { method: 'PUT', body: JSON.stringify(body) }),
   createOrder: (body: any) => request('/api/orders', { method: 'POST', body: JSON.stringify(body) }),
+  initiatePesapalPayment: (body: any) => request('/api/payments/pesapal/initiate', { method: 'POST', body: JSON.stringify(body) }),
+  pesapalPaymentStatus: (orderId: string) => request(`/api/payments/pesapal/status/${encodeURIComponent(orderId)}`),
   myOrders: () => request('/api/orders/mine'),
 
   adminMe: () => request('/api/admin/me'),

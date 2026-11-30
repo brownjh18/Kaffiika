@@ -124,6 +124,13 @@ export interface CustomerOrder {
   deliveryMode: 'Branch Pickup' | 'Farm Delivery';
   createdAt: string;
   status: 'Pending' | 'Processing' | 'Dispatched' | 'Completed';
+  paymentMethod?: 'pay_later' | 'pesapal';
+  paymentStatus?: 'unpaid' | 'pending' | 'completed' | 'failed';
+  paymentProvider?: 'pesapal';
+  pesapalOrderTrackingId?: string;
+  pesapalMerchantReference?: string;
+  paymentConfirmationCode?: string;
+  paymentAccount?: string;
   items: {
     productId: number;
     productName: string;

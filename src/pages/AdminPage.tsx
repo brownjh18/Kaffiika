@@ -1079,6 +1079,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <span className="font-mono-tech text-slate-600">Total Tonnage: <strong>{order.totalWeightKg} kg</strong> ({order.totalBags} bags)</span>
                       <span className="font-mono-tech text-base font-bold text-[#065AA7]">Order Total: UGX {order.totalAmountUgx.toLocaleString()}</span>
                     </div>
+                    <div className="mt-3 text-xs text-slate-600">
+                      Payment: <strong>{order.paymentMethod === 'pesapal' ? 'Mobile Money (Pesapal)' : 'Pay Later / Proforma'}</strong> • Status: <strong>{(order.paymentStatus || 'unpaid').toUpperCase()}</strong>{order.paymentConfirmationCode ? ` • Ref: ${order.paymentConfirmationCode}` : ''}
+                    </div>
                   </div>
                 </div>
               );
