@@ -32,6 +32,7 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<CustomerOrder | null>(null);
   const [paymentMsg, setPaymentMsg] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
 
   const load = async () => {
     if (!currentUser) return;
@@ -55,11 +56,24 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
     if (payment) {
       if (payment === 'success') setPaymentMsg(`Payment completed successfully${ref ? ` for order ${ref}` : ''}.`);
       else if (payment === 'pending') setPaymentMsg(`Payment is pending confirmation${ref ? ` for order ${ref}` : ''}. Please refresh in a moment.`);
-      else if (payment === 'failed') setPaymentMsg(`Payment failed or was cancelled${ref ? ` for order ${ref}` : ''}. You can try again from your order.`);
+      else if (payment === 'failed') setPaymentMsg(`Payment failed or was cancelled${ref ? ` for order ${ref}` : ''}. You can retry payment below.`);
       window.history.replaceState({}, '', window.location.pathname);
       load();
     }
   }, []);
+
+  const retryPayment = async (order: CustomerOrder) => {
+    try {
+      setRetryingId(order.id);
+      const res = await api.initiatePesapalPayment({ ...order, paymentMethod: 'pesapal', paymentStatus: 'pending', paymentProvider: 'pesapal' });
+      if (res?.redirectUrl) window.location.href = res.redirectUrl;
+      else setPaymentMsg('Could not start payment retry. Please try again.');
+    } catch (e: any) {
+      setPaymentMsg(e?.message || 'Could not start payment retry.');
+    } finally {
+      setRetryingId(null);
+    }
+  };
 
   const active = orders.filter((o) => o.status !== 'Completed');
   const completed = orders.filter((o) => o.status === 'Completed');
@@ -173,7 +187,16 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
                         <div className="p-3 rounded-xl bg-[#F4F7FB] border border-sky-100"><div className="text-slate-400 font-bold uppercase text-[10px] mb-1">Delivery</div><div className="font-semibold text-[#0A1E3C]">{current.deliveryMode}</div></div>
                         <div className="p-3 rounded-xl bg-[#F4F7FB] border border-sky-100"><div className="text-slate-400 font-bold uppercase text-[10px] mb-1">Contact</div><div className="font-semibold text-[#0A1E3C] flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-[#065AA7]" />{current.customerPhone}</div>{current.customerEmail && <div className="text-slate-500 flex items-center gap-1 mt-1"><Mail className="w-3.5 h-3.5" />{current.customerEmail}</div>}</div>
                         <div className="p-3 rounded-xl bg-[#F4F7FB] border border-sky-100"><div className="text-slate-400 font-bold uppercase text-[10px] mb-1">Weight / Bags</div><div className="font-semibold text-[#0A1E3C]">{current.totalWeightKg} kg • {current.totalBags} bags</div></div>
-                        <div className="p-3 rounded-xl bg-[#F4F7FB] border border-sky-100 sm:col-span-2"><div className="text-slate-400 font-bold uppercase text-[10px] mb-1">Payment</div><div className="font-semibold text-[#0A1E3C]">{current.paymentMethod === 'pesapal' ? 'Mobile Money (Pesapal)' : 'Pay Later / Proforma'}</div><div className="text-slate-500 mt-0.5">Status: <span className="font-bold">{(current.paymentStatus || 'unpaid').toUpperCase()}</span>{current.paymentConfirmationCode ? ` • Ref: ${current.paymentConfirmationCode}` : ''}</div></div>
+                        <div className="p-3 rounded-xl bg-[#F4F7FB] border border-sky-100 sm:col-span-2">
+                          <div className="text-slate-400 font-bold uppercase text-[10px] mb-1">Payment</div>
+                          <div className="font-semibold text-[#0A1E3C]">{current.paymentMethod === 'pesapal' ? 'Mobile Money (Pesapal)' : 'Pay Later / Proforma'}</div>
+                          <div className="text-slate-500 mt-0.5">Status: <span className={`font-bold ${(current.paymentStatus || 'unpaid') === 'failed' ? 'text-red-600' : (current.paymentStatus === 'completed' ? 'text-green-600' : '')}`}>{(current.paymentStatus || 'unpaid').toUpperCase()}</span>{current.paymentConfirmationCode ? ` • Ref: ${current.paymentConfirmationCode}` : ''}</div>
+                          {current.paymentMethod === 'pesapal' && current.paymentStatus === 'failed' && (
+                            <button type="button" disabled={retryingId === current.id} onClick={() => retryPayment(current)} className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] disabled:opacity-60 text-white text-xs font-bold cursor-pointer">
+                              {retryingId === current.id ? 'Starting Payment...' : 'Retry Mobile Money Payment'}
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div>
