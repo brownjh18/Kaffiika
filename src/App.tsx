@@ -216,7 +216,21 @@ export function App() {
     const remember = !!localStorage.getItem('kaffiika_auth_token');
     if (!token) { setAuthReady(true); return; }
     const cached = getCachedUser();
-    if (cached) setCurrentUser(cached);
+    if (cached) {
+      setCurrentUser(cached);
+    } else {
+      try {
+        const payloadPart = token.split('.')[1];
+        if (payloadPart) {
+          const json = atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/'));
+          const p = JSON.parse(json);
+          if (p?.sub && p?.email) {
+            const fallbackUser: AuthUser = { id: String(p.sub), name: String(p.name || p.email), email: String(p.email), provider: 'email', role: p.role };
+            setCurrentUser(fallbackUser);
+          }
+        }
+      } catch {}
+    }
     (async () => {
       try {
         const r = await api.me();
@@ -224,12 +238,9 @@ export function App() {
           setCurrentUser(r.user);
           setCachedUser(r.user, remember);
         }
-      } catch (e: any) {
-        if (e?.status === 401 || e?.status === 403) {
-          setToken('');
-          setCachedUser(null);
-          setCurrentUser(null);
-        }
+      } catch {
+        // Keep local session on transient/auth-check failures.
+        // User stays signed in until explicit sign-out or browser data reset.
       } finally {
         setAuthReady(true);
       }
