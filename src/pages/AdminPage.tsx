@@ -151,6 +151,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [reportBusy, setReportBusy] = useState<string | null>(null);
   const [refundForm, setRefundForm] = useState<{ status: 'None' | 'Requested' | 'Approved' | 'Processing' | 'Refunded' | 'Rejected'; amount: string; reason: string; notes: string }>({ status: 'Requested', amount: '', reason: '', notes: '' });
   const [paymentForm, setPaymentForm] = useState<{ status: 'unpaid' | 'pending' | 'completed' | 'failed'; confirmationCode: string }>({ status: 'unpaid', confirmationCode: '' });
+  const [deliveryForm, setDeliveryForm] = useState<{ dispatchMethod: 'motorcycle' | 'pickup' | 'batch_vehicle' | ''; deliveryPersonnelContact: string; deliveryFeeUgx: string }>({ dispatchMethod: '', deliveryPersonnelContact: '', deliveryFeeUgx: '' });
   const selectedReportBranch = branches.find((b) => b.id === reportBranchId) || branches.find((b) => b.isHeadquarters) || branches[0] || null;
   useEffect(() => {
     if (!reportBranchId && branches.length) setReportBranchId(((branches.find((b) => b.isHeadquarters) || branches[0]).id));
@@ -168,6 +169,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setPaymentForm({
       status: (o.paymentStatus || 'unpaid') as any,
       confirmationCode: o.paymentConfirmationCode || '',
+    });
+    setDeliveryForm({
+      dispatchMethod: (o.dispatchMethod || '') as any,
+      deliveryPersonnelContact: o.deliveryPersonnelContact || '',
+      deliveryFeeUgx: o.deliveryFeeUgx !== undefined ? String(o.deliveryFeeUgx) : '',
     });
   }, [selectedOrderDetail?.id, adminOrders]);
 
@@ -1221,6 +1227,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <div className="text-xs text-slate-600 mt-1 space-y-0.5">
                           <div><span className="font-mono-tech">{order.customerPhone}</span>{order.customerEmail && <span className="ml-2 inline-flex items-center gap-1"><Mail className="w-3.5 h-3.5" />{order.customerEmail}</span>}</div>
                           <div>Branch: <strong>{order.branchName}</strong> • <strong>{order.deliveryMode}</strong> • <span className="font-mono-tech">{order.createdAt}</span></div>
+                          {(order.dispatchMethod || order.receivedAt) && <div>Dispatch: <strong>{order.dispatchMethod === 'motorcycle' ? 'Motorcycle Delivery' : order.dispatchMethod === 'batch_vehicle' ? 'Batch Delivery by Vehicle' : order.dispatchMethod === 'pickup' ? 'Pickup' : '-'}</strong>{order.deliveryPersonnelContact ? ` • Contact: ${order.deliveryPersonnelContact}` : ''}{order.receivedAt ? ` • Received: ${new Date(order.receivedAt).toLocaleString()}` : ''}</div>}
                           {order.userId && <div className="font-mono-tech text-slate-400">User: {order.userId}</div>}
                         </div>
                       </div>
@@ -1278,6 +1285,42 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         </div>
                       )}
                     </div>
+
+                    {(['Processing', 'Dispatched', 'Completed'].includes(order.status) || !!order.dispatchMethod) && (
+                      <div className="mt-4 p-4 rounded-xl border border-sky-200 bg-sky-50/30 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="text-sm font-bold text-[#0A1E3C]">Delivery / Dispatch</h4>
+                            <p className="text-[11px] text-slate-500">Set dispatch method, delivery personnel contact, and delivery fee. Customer can confirm receipt and pay delivery fee.</p>
+                          </div>
+                          {order.receivedAt && <span className="text-[11px] font-bold px-2.5 py-1 rounded-full border bg-green-100 text-green-700 border-green-200">Received {new Date(order.receivedAt).toLocaleString()}</span>}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <label className="text-xs font-semibold text-slate-600">Dispatch Method
+                            <select value={deliveryForm.dispatchMethod} onChange={(e) => setDeliveryForm((f) => ({ ...f, dispatchMethod: e.target.value as any }))} className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs">
+                              <option value="">Select method</option>
+                              <option value="motorcycle">Motorcycle Delivery</option>
+                              <option value="pickup">Pickup</option>
+                              <option value="batch_vehicle">Batch Delivery by Vehicle</option>
+                            </select>
+                          </label>
+                          <label className="text-xs font-semibold text-slate-600">Delivery Personnel Contact
+                            <input value={deliveryForm.deliveryPersonnelContact} onChange={(e) => setDeliveryForm((f) => ({ ...f, deliveryPersonnelContact: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs" placeholder="e.g. +256..." />
+                          </label>
+                          <label className="text-xs font-semibold text-slate-600">Delivery Fee (UGX)
+                            <input value={deliveryForm.deliveryFeeUgx} onChange={(e) => setDeliveryForm((f) => ({ ...f, deliveryFeeUgx: e.target.value.replace(/[^\d]/g, '') }))} className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs font-mono-tech" placeholder="0" />
+                          </label>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                          <span>Fee Status: <strong className={`${order.deliveryFeeStatus === 'completed' ? 'text-green-600' : order.deliveryFeeStatus === 'failed' ? 'text-red-600' : 'text-amber-600'}`}>{(order.deliveryFeeStatus || (Number(order.deliveryFeeUgx) > 0 ? 'unpaid' : 'n/a')).toUpperCase()}</strong></span>
+                          {order.deliveryFeePaymentMethod && <span>• Method: <strong>{order.deliveryFeePaymentMethod === 'pesapal' ? 'Mobile Money' : 'Cash'}</strong></span>}
+                          {order.deliveryFeeConfirmationCode && <span>• Ref: <strong>{order.deliveryFeeConfirmationCode}</strong></span>}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" onClick={async () => { try { const updated = await api.adminUpdateOrderDelivery(order.id, { dispatchMethod: deliveryForm.dispatchMethod || undefined, deliveryPersonnelContact: deliveryForm.deliveryPersonnelContact, deliveryFeeUgx: deliveryForm.deliveryFeeUgx === '' ? undefined : Number(deliveryForm.deliveryFeeUgx) }); setAdminOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, ...updated } : o)); setSelectedOrderDetail((prev) => prev && prev.id === order.id ? { ...prev, ...updated } : prev); notify('Delivery details updated.'); } catch (e: any) { notify(e?.message || 'Failed to update delivery details'); } }} className="px-4 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer">Save Delivery Details</button>
+                        </div>
+                      </div>
+                    )}
 
                     {order.paymentStatus === 'completed' && (order.cancelledWhilePending === true || (order.refundStatus && order.refundStatus !== 'None')) && (
                       <div className="mt-4 p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-3">

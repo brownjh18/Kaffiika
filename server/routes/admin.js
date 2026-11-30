@@ -174,6 +174,61 @@ adminRouter.put('/orders/:id/payment', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+adminRouter.put('/orders/:id/delivery', async (req, res, next) => {
+  try {
+    const { dispatchMethod, deliveryPersonnelContact, deliveryFeeUgx, status } = req.body || {};
+    const allowedMethods = ['motorcycle', 'pickup', 'batch_vehicle'];
+    if (dispatchMethod !== undefined && !allowedMethods.includes(dispatchMethod)) return res.status(400).json({ error: 'Invalid dispatch method' });
+    const allowedStatuses = ['Pending', 'Processing', 'Dispatched', 'Completed', 'Cancelled'];
+    if (status !== undefined && !allowedStatuses.includes(status)) return res.status(400).json({ error: 'Invalid status' });
+
+    const { data: row, error } = await supabase.from('orders').select('data,status').eq('id', req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!row) return res.status(404).json({ error: 'Order not found' });
+    const prev = row.data || {};
+    const now = nowIso();
+
+    const nextFee = deliveryFeeUgx !== undefined ? Math.max(0, Number(deliveryFeeUgx) || 0) : prev.deliveryFeeUgx;
+    const feeChanged = deliveryFeeUgx !== undefined && Number(nextFee) !== Number(prev.deliveryFeeUgx || 0);
+    const order = {
+      ...prev,
+      ...(dispatchMethod !== undefined ? { dispatchMethod } : {}),
+      ...(deliveryPersonnelContact !== undefined ? { deliveryPersonnelContact: String(deliveryPersonnelContact || '').trim() } : {}),
+      ...(deliveryFeeUgx !== undefined ? { deliveryFeeUgx: nextFee } : {}),
+      ...(status !== undefined ? { status } : {}),
+    };
+
+    // Reset delivery fee payment state if fee changed and not already paid via a matching completed amount? keep simple: if changed, mark unpaid unless zero
+    if (feeChanged) {
+      if (nextFee > 0) {
+        if (prev.deliveryFeeStatus !== 'completed' || Number(prev.deliveryFeeUgx || 0) !== Number(nextFee)) {
+          order.deliveryFeeStatus = 'unpaid';
+          order.deliveryFeePaymentMethod = undefined;
+          order.deliveryFeeConfirmationCode = undefined;
+          order.deliveryFeePesapalOrderTrackingId = undefined;
+          order.deliveryFeePesapalMerchantReference = undefined;
+          order.deliveryFeePaidAt = undefined;
+          order.deliveryFeePaymentAccount = undefined;
+        }
+      } else {
+        order.deliveryFeeStatus = undefined;
+        order.deliveryFeePaymentMethod = undefined;
+        order.deliveryFeeConfirmationCode = undefined;
+        order.deliveryFeePesapalOrderTrackingId = undefined;
+        order.deliveryFeePesapalMerchantReference = undefined;
+        order.deliveryFeePaidAt = undefined;
+        order.deliveryFeePaymentAccount = undefined;
+      }
+    }
+
+    const nextStatus = order.status || row.status || 'Pending';
+    const { error: upErr } = await supabase.from('orders').update({ status: nextStatus, data: order, updated_at: now }).eq('id', req.params.id);
+    if (upErr) throw upErr;
+    await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.delivery.update', entityType: 'order', entityId: req.params.id, details: { dispatchMethod: order.dispatchMethod, deliveryFeeUgx: order.deliveryFeeUgx, status: nextStatus }, ip: req.ip });
+    res.json(order);
+  } catch (e) { next(e); }
+});
+
 adminRouter.delete('/orders/:id', async (req, res, next) => {
   try {
     const { error } = await supabase.from('orders').delete().eq('id', req.params.id);

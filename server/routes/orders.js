@@ -75,3 +75,45 @@ ordersRouter.post('/:id/cancel-refund', async (req, res, next) => {
     res.json(updated);
   } catch (e) { next(e); }
 });
+
+ordersRouter.post('/:id/receive', async (req, res, next) => {
+  try {
+    const { deliveryFeePaymentMethod } = req.body || {};
+    const { data: row, error } = await supabase.from('orders').select('*').eq('id', req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!row) return res.status(404).json({ error: 'Order not found' });
+    const order = row.data || {};
+    if (order.userId !== req.user.id) return res.status(403).json({ error: 'Forbidden' });
+    if (!['Dispatched', 'Completed'].includes(order.status)) return res.status(400).json({ error: 'Only dispatched orders can be marked as received.' });
+    if (order.receivedAt) return res.status(400).json({ error: 'Order already marked as received.' });
+
+    const fee = Number(order.deliveryFeeUgx) || 0;
+    const needsFee = fee > 0 && order.dispatchMethod !== 'pickup';
+    if (needsFee && !['cash', 'pesapal'].includes(deliveryFeePaymentMethod)) {
+      return res.status(400).json({ error: 'Select cash or mobile money for delivery fee payment.' });
+    }
+
+    const now = nowIso();
+    const updated = {
+      ...order,
+      receivedAt: now,
+      status: 'Completed',
+    };
+
+    if (needsFee) {
+      updated.deliveryFeePaymentMethod = deliveryFeePaymentMethod;
+      if (deliveryFeePaymentMethod === 'cash') {
+        updated.deliveryFeeStatus = 'completed';
+        updated.deliveryFeePaidAt = now;
+        updated.deliveryFeeConfirmationCode = updated.deliveryFeeConfirmationCode || 'CASH';
+      } else if (deliveryFeePaymentMethod === 'pesapal') {
+        updated.deliveryFeeStatus = updated.deliveryFeeStatus === 'completed' ? 'completed' : 'pending';
+      }
+    }
+
+    const { error: upErr } = await supabase.from('orders').update({ status: 'Completed', data: updated, updated_at: now }).eq('id', req.params.id);
+    if (upErr) throw upErr;
+    await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.received', entityType: 'order', entityId: req.params.id, details: { deliveryFeePaymentMethod: updated.deliveryFeePaymentMethod || null, deliveryFeeStatus: updated.deliveryFeeStatus || null }, ip: req.ip });
+    res.json(updated);
+  } catch (e) { next(e); }
+});

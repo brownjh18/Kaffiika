@@ -2,27 +2,82 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { Branch, CustomerOrder } from '../data/kaffiikaData';
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
 async function loadImageDataUrl(src?: string | null): Promise<string | null> {
   if (!src) return null;
+  if (src.startsWith('data:image/')) return src;
+  // Try fetch->blob->dataURL (works for same-origin and CORS-enabled remote)
   try {
-    const res = await fetch(src, { mode: 'cors' });
-    if (!res.ok) throw new Error('img');
-    const blob = await res.blob();
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
+    const res = await fetch(src, { mode: 'cors', credentials: 'omit' });
+    if (res.ok) {
+      const blob = await res.blob();
+      const dataUrl = await blobToDataUrl(blob);
+      // Normalize to PNG via canvas for jsPDF compatibility (handles webp/svg quirks)
+      const png = await dataUrlToPng(dataUrl).catch(() => null);
+      return png || dataUrl;
+    }
+  } catch { /* fall through */ }
+  // Fallback: Image element + canvas (may work when fetch is blocked but image can load)
+  try {
+    const png = await loadImageViaCanvas(src);
+    if (png) return png;
+  } catch { /* ignore */ }
+  return null;
+}
+
+function dataUrlToPng(dataUrl: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('no ctx'));
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } catch (e) { reject(e); }
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
+function loadImageViaCanvas(src: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(null);
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } catch { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
 async function loadLogoDataUrl(): Promise<string | null> {
   const candidates = [
-    '/kaffiika-media/logo/kaffiika-logo.png',
     '/kaffiika-media/public/assets/frontend/images/logo.png',
+    '/kaffiika-media/logo/kaffiika-logo.png',
     '/logo.png',
   ];
   for (const c of candidates) {
@@ -258,13 +313,17 @@ export async function generateOrderReportPdf(order: CustomerOrder, branch: Branc
   doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 30, 60);
   doc.text('Order Summary', margin, cursor); cursor += 14;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(51, 65, 85);
+  const dispatchLabel = order.dispatchMethod === 'motorcycle' ? 'Motorcycle Delivery' : order.dispatchMethod === 'batch_vehicle' ? 'Batch Delivery by Vehicle' : order.dispatchMethod === 'pickup' ? 'Pickup' : (order.deliveryMode || '-');
   const summary = [
     `Reference: ${order.reference || order.id}`,
     `Customer: ${order.customerName || '-'} | ${order.customerPhone || '-'}${order.customerEmail ? ` | ${order.customerEmail}` : ''}`,
-    `Branch: ${order.branchName || '-'} | Delivery: ${order.deliveryMode || '-'}`,
+    `Branch: ${order.branchName || '-'} | Delivery: ${dispatchLabel}`,
+    ...(order.dispatchMethod === 'motorcycle' && order.deliveryPersonnelContact ? [`Delivery Personnel Contact: ${order.deliveryPersonnelContact}`] : []),
     `Placed: ${fmtDate(order.createdAt)}`,
     `Status: ${order.status || '-'} | Payment: ${order.paymentMethod || 'pay_later'} / ${order.paymentStatus || 'unpaid'}`,
     `Total: UGX ${(Number(order.totalAmountUgx) || 0).toLocaleString()} | Bags: ${order.totalBags || 0} | Weight: ${order.totalWeightKg || 0} kg`,
+    ...((Number(order.deliveryFeeUgx) || 0) > 0 ? [`Delivery Fee: UGX ${Number(order.deliveryFeeUgx).toLocaleString()} | Fee Payment: ${order.deliveryFeePaymentMethod || '-'} / ${order.deliveryFeeStatus || 'unpaid'}`] : []),
+    ...(order.receivedAt ? [`Received: ${fmtDate(order.receivedAt)}`] : []),
   ];
   summary.forEach((line) => { doc.text(line, margin, cursor); cursor += 12; });
   if (order.refundStatus && order.refundStatus !== 'None') {
@@ -275,12 +334,13 @@ export async function generateOrderReportPdf(order: CustomerOrder, branch: Branc
   }
   cursor += 6;
 
-  const imageDataMap: Record<number, string> = {};
+  const imageDataMap: Record<string, string> = {};
   for (const item of order.items || []) {
-    const src = productImages[item.productId];
+    const key = String(item.productId);
+    const src = (productImages as any)[item.productId] ?? (productImages as any)[key];
     if (src) {
       const data = await loadImageDataUrl(src);
-      if (data) imageDataMap[item.productId] = data;
+      if (data) imageDataMap[key] = data;
     }
   }
 
@@ -303,7 +363,7 @@ export async function generateOrderReportPdf(order: CustomerOrder, branch: Branc
     didDrawCell: (data) => {
       if (data.section === 'body' && data.column.index === 0) {
         const item = (order.items || [])[data.row.index];
-        const img = item ? imageDataMap[item.productId] : null;
+        const img = item ? imageDataMap[String(item.productId)] : null;
         if (img) {
           try {
             const fmt = img.includes('image/jpeg') ? 'JPEG' : 'PNG';

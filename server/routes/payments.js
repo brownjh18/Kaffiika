@@ -34,15 +34,57 @@ async function updateOrderPayment(orderId, patch, actor = {}) {
   return next;
 }
 
+function parseDeliveryFeeMerchantReference(ref) {
+  const m = String(ref || '').match(/^delfee__(.+)__\d+$/);
+  return m ? m[1] : null;
+}
+
+async function updateOrderDeliveryFee(orderId, patch, actor = {}) {
+  const { data: row, error: findErr } = await supabase.from('orders').select('*').eq('id', orderId).maybeSingle();
+  if (findErr) throw findErr;
+  if (!row) return null;
+  const prev = row.data || {};
+  const next = { ...prev, ...patch };
+  const status = prev.status || row.status || 'Pending';
+  const { error } = await supabase.from('orders').update({
+    status,
+    data: next,
+    total_amount_ugx: Number(next.totalAmountUgx ?? row.total_amount_ugx) || 0,
+    updated_at: new Date().toISOString(),
+  }).eq('id', orderId);
+  if (error) throw error;
+  if (actor.action) {
+    await logAudit({ actorUserId: actor.userId || null, actorEmail: actor.email || null, actorRole: actor.role || null, action: actor.action, entityType: 'order', entityId: orderId, details: { deliveryFeeStatus: next.deliveryFeeStatus, ...actor.details }, ip: actor.ip || null });
+  }
+  return next;
+}
+
 async function verifyAndUpdate(orderTrackingId, merchantReference, actor = {}) {
   const status = await getPesapalTransactionStatus(orderTrackingId);
   const paymentStatusDescription = String(status.payment_status_description || '').toLowerCase();
   const completed = paymentStatusDescription === 'completed';
   const failed = paymentStatusDescription === 'failed' || paymentStatusDescription === 'invalid';
+  const ref = merchantReference || status.merchant_reference;
+  const deliveryFeeOrderId = parseDeliveryFeeMerchantReference(ref);
+
+  if (deliveryFeeOrderId) {
+    const patch = {
+      deliveryFeePaymentMethod: 'pesapal',
+      deliveryFeePesapalOrderTrackingId: orderTrackingId,
+      deliveryFeePesapalMerchantReference: ref,
+      deliveryFeeStatus: completed ? 'completed' : failed ? 'failed' : 'pending',
+      deliveryFeeConfirmationCode: status.confirmation_code || undefined,
+      deliveryFeePaymentAccount: status.payment_account || undefined,
+      deliveryFeePaidAt: completed ? new Date().toISOString() : undefined,
+    };
+    const updated = await updateOrderDeliveryFee(deliveryFeeOrderId, patch, { ...actor, action: completed ? 'order.delivery_fee.completed' : failed ? 'order.delivery_fee.failed' : 'order.delivery_fee.pending', details: { orderTrackingId, paymentStatusDescription: status.payment_status_description } });
+    return { status, updated, completed, failed, orderId: deliveryFeeOrderId, type: 'delivery_fee' };
+  }
+
   const patch = {
     paymentProvider: 'pesapal',
     pesapalOrderTrackingId: orderTrackingId,
-    pesapalMerchantReference: merchantReference || status.merchant_reference,
+    pesapalMerchantReference: ref,
     paymentStatus: completed ? 'completed' : failed ? 'failed' : 'pending',
     paymentMethod: 'pesapal',
     paymentConfirmationCode: status.confirmation_code || undefined,
@@ -50,9 +92,9 @@ async function verifyAndUpdate(orderTrackingId, merchantReference, actor = {}) {
     paymentStatusDescription: status.payment_status_description || undefined,
     status: completed ? 'Processing' : failed ? 'Pending' : undefined,
   };
-  const orderId = merchantReference || status.merchant_reference;
+  const orderId = ref;
   const updated = await updateOrderPayment(orderId, patch, { ...actor, action: completed ? 'order.payment.completed' : failed ? 'order.payment.failed' : 'order.payment.pending', details: { orderTrackingId, paymentStatusDescription: status.payment_status_description } });
-  return { status, updated, completed, failed, orderId };
+  return { status, updated, completed, failed, orderId, type: 'order_payment' };
 }
 
 paymentsRouter.get('/pesapal/ipn', async (req, res) => {
@@ -76,7 +118,8 @@ paymentsRouter.get('/pesapal/callback', async (req, res) => {
     if (!orderTrackingId) return res.redirect(`${frontend}/track-order?payment=failed`);
     const result = await verifyAndUpdate(orderTrackingId, merchantReference, { role: 'system' });
     const state = result.completed ? 'success' : result.failed ? 'failed' : 'pending';
-    return res.redirect(`${frontend}/track-order?payment=${state}&ref=${encodeURIComponent(result.orderId || '')}`);
+    const type = result.type === 'delivery_fee' ? '&type=delivery_fee' : '';
+    return res.redirect(`${frontend}/track-order?payment=${state}&ref=${encodeURIComponent(result.orderId || '')}${type}`);
   } catch (e) {
     console.error('Pesapal callback error', e);
     return res.redirect(`${frontend}/track-order?payment=failed`);
@@ -131,15 +174,75 @@ paymentsRouter.post('/pesapal/initiate', requireAuth, async (req, res, next) => 
   } catch (e) { next(e); }
 });
 
+paymentsRouter.post('/pesapal/initiate-delivery-fee', requireAuth, async (req, res, next) => {
+  try {
+    if (!isPesapalConfigured()) return res.status(503).json({ error: 'Mobile money payments are not configured yet. Please contact support.' });
+    const orderId = String(req.body?.orderId || '').trim();
+    if (!orderId) return res.status(400).json({ error: 'orderId is required' });
+    const { data: row, error } = await supabase.from('orders').select('*').eq('id', orderId).maybeSingle();
+    if (error) throw error;
+    if (!row) return res.status(404).json({ error: 'Order not found' });
+    const order = row.data || {};
+    if (order.userId && order.userId !== req.user.id) return res.status(403).json({ error: 'Forbidden' });
+    const fee = Number(order.deliveryFeeUgx) || 0;
+    if (fee <= 0) return res.status(400).json({ error: 'No delivery fee set for this order.' });
+    if (order.deliveryFeeStatus === 'completed') return res.status(400).json({ error: 'Delivery fee already paid.' });
+
+    const now = new Date().toISOString();
+    const merchantRef = `delfee__${order.id}__${Date.now()}`;
+    const base = frontendBase(req);
+    const ipnUrl = `${base}/api/payments/pesapal/ipn`;
+    const callbackUrl = `${base}/api/payments/pesapal/callback`;
+    const ipnId = await registerIpn(ipnUrl);
+    const submit = await submitPesapalOrder({
+      order: {
+        id: merchantRef,
+        reference: `${order.reference || order.id}-DELIVERY`,
+        totalAmountUgx: fee,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        customerEmail: order.customerEmail,
+        branchName: order.branchName,
+      },
+      callbackUrl,
+      ipnId,
+    });
+    const redirectUrl = submit.redirect_url;
+    const orderTrackingId = submit.order_tracking_id;
+    if (!redirectUrl || !orderTrackingId) {
+      const detail = submit?.error?.message || submit?.message || submit?.status || JSON.stringify(submit);
+      throw new Error(`Pesapal did not return a redirect URL: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`);
+    }
+
+    const updated = await updateOrderDeliveryFee(order.id, {
+      deliveryFeePaymentMethod: 'pesapal',
+      deliveryFeeStatus: 'pending',
+      deliveryFeePesapalOrderTrackingId: orderTrackingId,
+      deliveryFeePesapalMerchantReference: merchantRef,
+    }, { userId: req.user.id, email: req.user.email, role: req.user.role, ip: req.ip, action: 'order.delivery_fee.pending', details: { amount: fee, orderTrackingId } });
+
+    res.json({ orderId: order.id, orderTrackingId, redirectUrl, order: updated });
+  } catch (e) { next(e); }
+});
+
 paymentsRouter.get('/pesapal/status/:orderId', requireAuth, async (req, res, next) => {
   try {
     const { data: row, error } = await supabase.from('orders').select('*').eq('id', req.params.orderId).maybeSingle();
     if (error) throw error;
     if (!row) return res.status(404).json({ error: 'Order not found' });
-    const order = row.data || {};
+    let order = row.data || {};
     if (order.userId && order.userId !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'superadmin') return res.status(403).json({ error: 'Forbidden' });
-    if (!order.pesapalOrderTrackingId) return res.json({ order, paymentStatus: order.paymentStatus || 'unpaid' });
-    const result = await verifyAndUpdate(order.pesapalOrderTrackingId, order.id, { userId: req.user.id, email: req.user.email, role: req.user.role, ip: req.ip });
-    res.json({ order: result.updated || order, paymentStatus: result.updated?.paymentStatus || order.paymentStatus });
+
+    if (order.pesapalOrderTrackingId) {
+      const result = await verifyAndUpdate(order.pesapalOrderTrackingId, order.id, { userId: req.user.id, email: req.user.email, role: req.user.role, ip: req.ip });
+      if (result.updated) order = result.updated;
+    }
+    if (order.deliveryFeePesapalOrderTrackingId && order.deliveryFeeStatus === 'pending') {
+      const ref = order.deliveryFeePesapalMerchantReference || `delfee__${order.id}__0`;
+      const result = await verifyAndUpdate(order.deliveryFeePesapalOrderTrackingId, ref, { userId: req.user.id, email: req.user.email, role: req.user.role, ip: req.ip });
+      if (result.updated) order = result.updated;
+    }
+
+    res.json({ order, paymentStatus: order.paymentStatus || 'unpaid', deliveryFeeStatus: order.deliveryFeeStatus || 'unpaid' });
   } catch (e) { next(e); }
 });

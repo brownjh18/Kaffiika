@@ -122,6 +122,10 @@ export interface RefundHistoryEntry {
   by?: string;
 }
 
+export type DispatchMethod = 'motorcycle' | 'pickup' | 'batch_vehicle';
+export type DeliveryFeePaymentMethod = 'cash' | 'pesapal';
+export type DeliveryFeeStatus = 'unpaid' | 'pending' | 'completed' | 'failed';
+
 export interface CustomerOrder {
   id: string;
   reference: string;
@@ -149,6 +153,16 @@ export interface CustomerOrder {
   refundNotes?: string;
   refundHistory?: RefundHistoryEntry[];
   cancelledWhilePending?: boolean;
+  dispatchMethod?: DispatchMethod;
+  deliveryPersonnelContact?: string;
+  deliveryFeeUgx?: number;
+  deliveryFeeStatus?: DeliveryFeeStatus;
+  deliveryFeePaymentMethod?: DeliveryFeePaymentMethod;
+  deliveryFeeConfirmationCode?: string;
+  deliveryFeePesapalOrderTrackingId?: string;
+  deliveryFeePesapalMerchantReference?: string;
+  deliveryFeePaidAt?: string;
+  receivedAt?: string;
   items: {
     productId: number;
     productName: string;
