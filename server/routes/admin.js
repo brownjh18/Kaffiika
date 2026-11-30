@@ -151,6 +151,29 @@ adminRouter.put('/orders/:id/refund', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+adminRouter.put('/orders/:id/payment', async (req, res, next) => {
+  try {
+    const { paymentStatus, paymentConfirmationCode } = req.body || {};
+    const allowed = ['unpaid', 'pending', 'completed', 'failed'];
+    if (!allowed.includes(paymentStatus)) return res.status(400).json({ error: 'Invalid payment status' });
+    const { data: row, error } = await supabase.from('orders').select('data,status').eq('id', req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!row) return res.status(404).json({ error: 'Order not found' });
+    const prev = row.data || {};
+    const now = nowIso();
+    const order = {
+      ...prev,
+      paymentStatus,
+      paymentConfirmationCode: paymentConfirmationCode !== undefined ? String(paymentConfirmationCode || '').trim() : prev.paymentConfirmationCode,
+      paymentUpdatedAt: now,
+    };
+    const { error: upErr } = await supabase.from('orders').update({ data: order, updated_at: now }).eq('id', req.params.id);
+    if (upErr) throw upErr;
+    await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.payment.update', entityType: 'order', entityId: req.params.id, details: { paymentStatus }, ip: req.ip });
+    res.json(order);
+  } catch (e) { next(e); }
+});
+
 adminRouter.delete('/orders/:id', async (req, res, next) => {
   try {
     const { error } = await supabase.from('orders').delete().eq('id', req.params.id);

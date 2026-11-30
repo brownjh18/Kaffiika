@@ -150,6 +150,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [reportBranchId, setReportBranchId] = useState<string>('');
   const [reportBusy, setReportBusy] = useState<string | null>(null);
   const [refundForm, setRefundForm] = useState<{ status: 'None' | 'Requested' | 'Approved' | 'Processing' | 'Refunded' | 'Rejected'; amount: string; reason: string; notes: string }>({ status: 'Requested', amount: '', reason: '', notes: '' });
+  const [paymentForm, setPaymentForm] = useState<{ status: 'unpaid' | 'pending' | 'completed' | 'failed'; confirmationCode: string }>({ status: 'unpaid', confirmationCode: '' });
   const selectedReportBranch = branches.find((b) => b.id === reportBranchId) || branches.find((b) => b.isHeadquarters) || branches[0] || null;
   useEffect(() => {
     if (!reportBranchId && branches.length) setReportBranchId(((branches.find((b) => b.isHeadquarters) || branches[0]).id));
@@ -163,6 +164,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       amount: String(o.refundAmountUgx ?? o.totalAmountUgx ?? ''),
       reason: o.refundReason || '',
       notes: o.refundNotes || '',
+    });
+    setPaymentForm({
+      status: (o.paymentStatus || 'unpaid') as any,
+      confirmationCode: o.paymentConfirmationCode || '',
     });
   }, [selectedOrderDetail?.id, adminOrders]);
 
@@ -1252,8 +1257,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <span className="font-mono-tech text-slate-600">Total Tonnage: <strong>{order.totalWeightKg} kg</strong> ({order.totalBags} bags)</span>
                       <span className="font-mono-tech text-base font-bold text-[#065AA7]">Order Total: UGX {order.totalAmountUgx.toLocaleString()}</span>
                     </div>
-                    <div className="mt-3 text-xs text-slate-600">
-                      Payment: <strong>{order.paymentMethod === 'pesapal' ? 'Mobile Money (Pesapal)' : 'Pay Later / Proforma'}</strong> • Status: <strong>{(order.paymentStatus || 'unpaid').toUpperCase()}</strong>{order.paymentConfirmationCode ? ` • Ref: ${order.paymentConfirmationCode}` : ''}
+                    <div className="mt-3 text-xs text-slate-600 space-y-2">
+                      <div>
+                        Payment: <strong>{order.paymentMethod === 'pesapal' ? 'Mobile Money (Pesapal)' : 'Pay Later / Proforma'}</strong> • Status: <strong>{(order.paymentStatus || 'unpaid').toUpperCase()}</strong>{order.paymentConfirmationCode ? ` • Ref: ${order.paymentConfirmationCode}` : ''}
+                      </div>
+                      {order.paymentMethod !== 'pesapal' && (
+                        <div className="p-3 rounded-xl bg-[#F4F7FB] border border-sky-100 space-y-2">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Update Payment (Pay Later / Proforma)</div>
+                          <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr_auto] gap-2 items-end">
+                            <label className="text-[11px] font-semibold text-slate-600">Payment Status
+                              <select value={paymentForm.status} onChange={(e) => setPaymentForm((f) => ({ ...f, status: e.target.value as any }))} className="mt-1 w-full px-3 py-2 rounded-lg bg-white border border-sky-200 text-xs">
+                                <option value="unpaid">Unpaid</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="failed">Failed</option>
+                              </select>
+                            </label>
+                            <label className="text-[11px] font-semibold text-slate-600">Confirmation / Reference (optional)
+                              <input value={paymentForm.confirmationCode} onChange={(e) => setPaymentForm((f) => ({ ...f, confirmationCode: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-lg bg-white border border-sky-200 text-xs" placeholder="Receipt / reference" />
+                            </label>
+                            <button type="button" onClick={async () => { try { const updated = await api.adminUpdateOrderPayment(order.id, { paymentStatus: paymentForm.status, paymentConfirmationCode: paymentForm.confirmationCode }); setAdminOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, ...updated } : o)); setSelectedOrderDetail((prev) => prev && prev.id === order.id ? { ...prev, ...updated } : prev); notify(`Payment status updated: ${paymentForm.status}`); } catch (e: any) { notify(e?.message || 'Failed to update payment'); } }} className="px-4 py-2 rounded-lg bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer">Save</button>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {order.paymentStatus === 'completed' && (order.cancelledWhilePending === true || (order.refundStatus && order.refundStatus !== 'None')) && (
