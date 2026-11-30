@@ -43,7 +43,7 @@ import {
   KAFFIIKA_ASSETS,
 } from '../data/kaffiikaData';
 import { api, type ApiUser } from '../lib/api';
-import { generateOrdersReportPdf, generateLogsReportPdf, generatePipelineReportPdf, downloadPdf, shareOrSendPdf } from '../lib/reportPdf';
+import { generateOrdersReportPdf, generateLogsReportPdf, generatePipelineReportPdf, generateOrderReportPdf, downloadPdf, shareOrSendPdf } from '../lib/reportPdf';
 
 interface AdminPageProps {
   currentUser: ApiUser | null;
@@ -215,6 +215,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   const quoteOrders = adminOrders.filter((o) => !(o.paymentMethod === 'pesapal' && o.paymentStatus === 'completed'));
   const mobileMoneyCompletedOrders = adminOrders.filter((o) => o.paymentMethod === 'pesapal' && o.paymentStatus === 'completed');
+  const handleExportOrder = async (order: CustomerOrder, mode: 'download' | 'whatsapp' | 'email') => {
+    try {
+      setReportBusy(`order-${order.id}-${mode}`);
+      const branch = branches.find((b) => b.id === order.branchId) || selectedReportBranch;
+      const images = Object.fromEntries(products.map((p) => [p.id, p.imageUrl]));
+      const { doc, filename } = await generateOrderReportPdf(order, branch, images);
+      if (mode === 'download') downloadPdf(doc, filename);
+      else await shareOrSendPdf(doc, filename, { method: mode, phone: branch?.phones?.[0], email: branch?.email, subject: `Kaffiika Order Report - ${order.reference}`, message: `Kaffiika order report for ${order.reference} (${order.customerName}).` });
+      notify(mode === 'download' ? 'Order report downloaded.' : `Order report prepared for ${mode}.`);
+    } catch (e: any) { notify(e?.message || 'Failed to generate order report.'); }
+    finally { setReportBusy(null); }
+  };
   const handleExportPipeline = async (mode: 'download' | 'whatsapp' | 'email') => {
     try {
       setReportBusy(`pipeline-${mode}`);
@@ -1224,6 +1236,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         confirmLabel: 'Delete Order',
                         onConfirm: async () => { try { await api.adminDeleteOrder(order.id); } catch {} onDeleteOrder(order.id); setAdminOrders((prev) => prev.filter((o) => o.id !== order.id)); setSelectedOrderDetail(null); notify(`Removed order ${order.reference}`); },
                       })} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 text-xs font-bold cursor-pointer"><Trash2 className="w-4 h-4" /> Delete Order</button>
+                      <button type="button" disabled={!!reportBusy} onClick={() => handleExportOrder(order, 'download')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer disabled:opacity-60"><Download className="w-4 h-4" /> {reportBusy === `order-${order.id}-download` ? 'Generating...' : 'Download Order Report'}</button>
                     </div>
 
                     <div className="space-y-2 mb-4">

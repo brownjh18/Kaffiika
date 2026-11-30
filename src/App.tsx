@@ -812,7 +812,7 @@ export function App() {
         ))}
 
         {currentPage === '/track-order' && (
-          <TrackOrderPage currentUser={currentUser} onNavigate={handleNavigate} onOpenAuth={() => setIsAuthModalOpen(true)} />
+          <TrackOrderPage currentUser={currentUser} onNavigate={handleNavigate} onOpenAuth={() => setIsAuthModalOpen(true)} products={products} />
         )}
 
         {currentPage === '/privacy-policy' && (

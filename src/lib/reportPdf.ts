@@ -2,9 +2,11 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { Branch, CustomerOrder } from '../data/kaffiikaData';
 
-async function loadImageDataUrl(src: string): Promise<string | null> {
+async function loadImageDataUrl(src?: string | null): Promise<string | null> {
+  if (!src) return null;
   try {
-    const res = await fetch(src);
+    const res = await fetch(src, { mode: 'cors' });
+    if (!res.ok) throw new Error('img');
     const blob = await res.blob();
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -15,6 +17,19 @@ async function loadImageDataUrl(src: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+async function loadLogoDataUrl(): Promise<string | null> {
+  const candidates = [
+    '/kaffiika-media/logo/kaffiika-logo.png',
+    '/kaffiika-media/public/assets/frontend/images/logo.png',
+    '/logo.png',
+  ];
+  for (const c of candidates) {
+    const data = await loadImageDataUrl(c);
+    if (data) return data;
+  }
+  return null;
 }
 
 function fmtDate(d: string | Date) {
@@ -33,9 +48,12 @@ async function createBaseDoc(title: string, branch: Branch | null) {
   const margin = 40;
   let y = 40;
 
-  const logo = await loadImageDataUrl('/kaffiika-media/logo/kaffiika-logo.png');
+  const logo = await loadLogoDataUrl();
   if (logo) {
-    try { doc.addImage(logo, 'PNG', margin, y - 5, 90, 45); } catch { /* ignore */ }
+    try {
+      const fmt = logo.includes('image/jpeg') ? 'JPEG' : 'PNG';
+      doc.addImage(logo, fmt as any, margin, y - 5, 90, 45);
+    } catch { /* ignore */ }
   }
 
   doc.setTextColor(10, 30, 60);
@@ -230,6 +248,81 @@ export async function generatePipelineReportPdf(orders: CustomerOrder[], branch:
 
   addFooter(doc);
   const filename = `kaffiika-transaction-pipeline-${safeName(branch?.name || 'all-branches')}-${new Date().toISOString().slice(0, 10)}.pdf`;
+  return { doc, filename };
+}
+
+export async function generateOrderReportPdf(order: CustomerOrder, branch: Branch | null, productImages: Record<number, string> = {}) {
+  const { doc, margin, y, pageWidth } = await createBaseDoc(`Order Report - ${order.reference || order.id}`, branch);
+  let cursor = y;
+
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 30, 60);
+  doc.text('Order Summary', margin, cursor); cursor += 14;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(51, 65, 85);
+  const summary = [
+    `Reference: ${order.reference || order.id}`,
+    `Customer: ${order.customerName || '-'} | ${order.customerPhone || '-'}${order.customerEmail ? ` | ${order.customerEmail}` : ''}`,
+    `Branch: ${order.branchName || '-'} | Delivery: ${order.deliveryMode || '-'}`,
+    `Placed: ${fmtDate(order.createdAt)}`,
+    `Status: ${order.status || '-'} | Payment: ${order.paymentMethod || 'pay_later'} / ${order.paymentStatus || 'unpaid'}`,
+    `Total: UGX ${(Number(order.totalAmountUgx) || 0).toLocaleString()} | Bags: ${order.totalBags || 0} | Weight: ${order.totalWeightKg || 0} kg`,
+  ];
+  summary.forEach((line) => { doc.text(line, margin, cursor); cursor += 12; });
+  if (order.refundStatus && order.refundStatus !== 'None') {
+    doc.setTextColor(180, 83, 9);
+    doc.text(`Refund: ${order.refundStatus} | UGX ${(Number(order.refundAmountUgx ?? order.totalAmountUgx) || 0).toLocaleString()}`, margin, cursor);
+    doc.setTextColor(51, 65, 85);
+    cursor += 12;
+  }
+  cursor += 6;
+
+  const imageDataMap: Record<number, string> = {};
+  for (const item of order.items || []) {
+    const src = productImages[item.productId];
+    if (src) {
+      const data = await loadImageDataUrl(src);
+      if (data) imageDataMap[item.productId] = data;
+    }
+  }
+
+  autoTable(doc, {
+    startY: cursor,
+    margin: { left: margin, right: margin },
+    head: [['Image', 'Product', 'Code', 'Qty', 'Unit Price (UGX)', 'Line Total (UGX)']],
+    body: (order.items || []).map((item) => [
+      '',
+      `${item.productName}\n${item.units || ''}`,
+      item.productCode || '-',
+      String(item.quantity || 0),
+      (Number(item.unitPriceUgx) || 0).toLocaleString(),
+      ((Number(item.quantity) || 0) * (Number(item.unitPriceUgx) || 0)).toLocaleString(),
+    ]),
+    styles: { fontSize: 8, cellPadding: 4, minCellHeight: 34, valign: 'middle' },
+    headStyles: { fillColor: [6, 90, 167], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [244, 247, 251] },
+    columnStyles: { 0: { cellWidth: 46 }, 3: { halign: 'right', cellWidth: 35 }, 4: { halign: 'right' }, 5: { halign: 'right' } },
+    didDrawCell: (data) => {
+      if (data.section === 'body' && data.column.index === 0) {
+        const item = (order.items || [])[data.row.index];
+        const img = item ? imageDataMap[item.productId] : null;
+        if (img) {
+          try {
+            const fmt = img.includes('image/jpeg') ? 'JPEG' : 'PNG';
+            const size = 28;
+            const x = data.cell.x + (data.cell.width - size) / 2;
+            const yPos = data.cell.y + (data.cell.height - size) / 2;
+            doc.addImage(img, fmt as any, x, yPos, size, size);
+          } catch { /* ignore */ }
+        }
+      }
+    },
+  });
+
+  const finalY = (doc as any).lastAutoTable?.finalY || cursor + 20;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(10, 30, 60);
+  doc.text(`Grand Total: UGX ${(Number(order.totalAmountUgx) || 0).toLocaleString()}`, margin, finalY + 24);
+
+  addFooter(doc);
+  const filename = `kaffiika-order-${safeName(order.reference || order.id)}.pdf`;
   return { doc, filename };
 }
 

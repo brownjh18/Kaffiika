@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Package, Clock, CheckCircle2, Truck, Loader2, RefreshCw, ShoppingBag, MapPin, Phone, Mail, ChevronRight, XCircle, AlertCircle } from 'lucide-react';
+import { Package, Clock, CheckCircle2, Truck, Loader2, RefreshCw, ShoppingBag, MapPin, Phone, Mail, ChevronRight, XCircle, AlertCircle, Download } from 'lucide-react';
 import { PageHeaderBanner } from '../components/PageHeaderBanner';
 import type { AuthUser } from '../components/AuthModal';
-import type { CustomerOrder, PageRoute, RefundStatus } from '../data/kaffiikaData';
+import type { CustomerOrder, PageRoute, RefundStatus, Product } from '../data/kaffiikaData';
 import { api } from '../lib/api';
+import { generateOrderReportPdf, downloadPdf } from '../lib/reportPdf';
 
 interface Props {
   currentUser: AuthUser | null;
   onNavigate: (page: PageRoute) => void;
   onOpenAuth: () => void;
+  products?: Product[];
 }
 
 const STEPS: CustomerOrder['status'][] = ['Pending', 'Processing', 'Dispatched', 'Completed'];
@@ -30,13 +32,14 @@ function statusTone(status: CustomerOrder['status']) {
   return 'bg-slate-100 text-slate-700 border-slate-200';
 }
 
-export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpenAuth }) => {
+export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpenAuth, products = [] }) => {
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<CustomerOrder | null>(null);
   const [paymentMsg, setPaymentMsg] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [reportBusy, setReportBusy] = useState<string | null>(null);
 
   const load = async () => {
     if (!currentUser) return;
@@ -91,6 +94,19 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
       setPaymentMsg(e?.message || 'Could not request refund.');
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  const downloadOrderReport = async (order: CustomerOrder) => {
+    try {
+      setReportBusy(order.id);
+      const images = Object.fromEntries(products.map((p) => [p.id, p.imageUrl]));
+      const { doc, filename } = await generateOrderReportPdf(order, null, images);
+      downloadPdf(doc, filename);
+    } catch (e: any) {
+      setPaymentMsg(e?.message || 'Could not generate order report.');
+    } finally {
+      setReportBusy(null);
     }
   };
 
@@ -183,6 +199,7 @@ export const TrackOrderPage: React.FC<Props> = ({ currentUser, onNavigate, onOpe
                         <div className="text-right">
                           <div className="text-[11px] text-slate-400 uppercase font-bold">Order Total</div>
                           <div className="font-mono-tech text-xl font-bold text-[#065AA7]">UGX {current.totalAmountUgx.toLocaleString()}</div>
+                          <button type="button" disabled={reportBusy === current.id} onClick={() => downloadOrderReport(current)} className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E6EFF8] hover:bg-sky-100 text-[#065AA7] text-[11px] font-bold cursor-pointer disabled:opacity-60"><Download className="w-3.5 h-3.5" /> {reportBusy === current.id ? 'Generating...' : 'Download Report'}</button>
                         </div>
                       </div>
 
