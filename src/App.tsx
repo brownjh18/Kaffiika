@@ -15,6 +15,9 @@ import {
   LogIn,
   LogOut,
   User,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react';
 import {
   PRODUCTS,
@@ -36,6 +39,7 @@ import { QuoteDrawer, QuoteItem } from './components/QuoteDrawer';
 import { AuthModal, AuthUser } from './components/AuthModal';
 import { ProfileModal } from './components/ProfileModal';
 import { api, getToken, setToken, getCachedUser, setCachedUser } from './lib/api';
+import { applyThemeMode, getThemeMode, initThemeListener, type ThemeMode } from './lib/theme';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -201,6 +205,9 @@ export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
   const [openDesktopNav, setOpenDesktopNav] = useState<string | null>(null);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => { try { return getThemeMode(); } catch { return 'system'; } });
+  useEffect(() => initThemeListener(() => setThemeMode(getThemeMode())), []);
+  const setTheme = (mode: ThemeMode) => { setThemeMode(mode); applyThemeMode(mode); };
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -604,6 +611,17 @@ export function App() {
 
           {/* Right Action Controls: Auth, Quote Drawer & Mobile Menu */}
           <div className="flex items-center gap-2.5">
+            <div className="hidden sm:flex items-center rounded-xl bg-[#E6EFF8] dark:bg-slate-800 p-1 border border-sky-100 dark:border-slate-700" title="Theme">
+              {([
+                { mode: 'light' as const, Icon: Sun, label: 'Light' },
+                { mode: 'dark' as const, Icon: Moon, label: 'Dark' },
+                { mode: 'system' as const, Icon: Monitor, label: 'System' },
+              ]).map(({ mode, Icon, label }) => (
+                <button key={mode} type="button" onClick={() => setTheme(mode)} className={`p-2 rounded-lg cursor-pointer transition-colors ${themeMode === mode ? 'bg-white dark:bg-slate-700 text-[#065AA7] dark:text-sky-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-[#065AA7] dark:hover:text-sky-300'}`} aria-label={`${label} theme`} title={label}>
+                  <Icon className="w-4 h-4" />
+                </button>
+              ))}
+            </div>
             {currentUser ? (
               <button
                 type="button"
@@ -653,6 +671,20 @@ export function App() {
               </button>
               {mobileMenuOpen && (
                 <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto bg-white border border-sky-200 rounded-2xl shadow-2xl p-3 space-y-1.5 z-[60]">
+                  <div className="px-1 pb-2 mb-1 border-b border-sky-100">
+                    <div className="text-[11px] font-mono-tech font-bold uppercase tracking-wider text-slate-400 px-2.5 mb-2">Theme</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {([
+                        { mode: 'light' as const, Icon: Sun, label: 'Light' },
+                        { mode: 'dark' as const, Icon: Moon, label: 'Dark' },
+                        { mode: 'system' as const, Icon: Monitor, label: 'System' },
+                      ]).map(({ mode, Icon, label }) => (
+                        <button key={mode} type="button" onClick={() => setTheme(mode)} className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${themeMode === mode ? 'bg-[#065AA7] text-white' : 'bg-[#E6EFF8] text-[#065AA7] dark:bg-slate-800 dark:text-slate-300'}`}>
+                          <Icon className="w-3.5 h-3.5" /> {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   {NAV_GROUPS.map((group) => {
                     const items = group.items || [];
                     if (!items.length && group.route) {
