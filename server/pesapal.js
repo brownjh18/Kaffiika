@@ -55,6 +55,11 @@ export async function registerIpn(ipnUrl) {
   return cachedIpnId;
 }
 
+function pesapalSafe(value, fallback = '') {
+  const cleaned = String(value ?? '').replace(/[^a-zA-Z0-9\-_.:@]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return cleaned || fallback;
+}
+
 export async function submitPesapalOrder({ order, callbackUrl, ipnId }) {
   const token = await getPesapalToken();
   const phone = String(order.customerPhone || '').replace(/\s+/g, '');
@@ -63,18 +68,18 @@ export async function submitPesapalOrder({ order, callbackUrl, ipnId }) {
     id: order.id,
     currency: 'UGX',
     amount: Number(order.totalAmountUgx) || 0,
-    description: `Kaffiika Order ${order.reference}`,
+    description: pesapalSafe(`Kaffiika Order ${order.reference}`, 'Kaffiika-Order'),
     callback_url: callbackUrl,
     notification_id: ipnId,
     billing_address: {
-      email_address: order.customerEmail || '',
+      email_address: String(order.customerEmail || '').trim(),
       phone_number: phone,
       country_code: 'UG',
-      first_name: firstName || 'Customer',
-      last_name: rest.join(' ') || '',
-      line_1: order.branchName || 'Kaffiika',
-      city: '',
-      state: '',
+      first_name: pesapalSafe(firstName || 'Customer', 'Customer'),
+      last_name: pesapalSafe(rest.join(' ') || 'Customer', 'Customer'),
+      line_1: pesapalSafe(order.branchName || 'Kaffiika', 'Kaffiika'),
+      city: pesapalSafe(order.district || 'Kampala', 'Kampala'),
+      state: pesapalSafe(order.region || 'Uganda', 'Uganda'),
       postal_code: '',
       zip_code: '',
     },
