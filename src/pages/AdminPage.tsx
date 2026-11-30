@@ -28,6 +28,8 @@ import {
   Eye,
   Menu,
   ChevronDown,
+  Download,
+  MessageCircle,
 } from 'lucide-react';
 import {
   Product,
@@ -41,6 +43,7 @@ import {
   KAFFIIKA_ASSETS,
 } from '../data/kaffiikaData';
 import { api, type ApiUser } from '../lib/api';
+import { generateOrdersReportPdf, generateLogsReportPdf, downloadPdf, shareOrSendPdf } from '../lib/reportPdf';
 
 interface AdminPageProps {
   currentUser: ApiUser | null;
@@ -144,6 +147,59 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<CustomerOrder | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{ title: string; message: string; confirmLabel?: string; onConfirm: () => void | Promise<void> } | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [reportBranchId, setReportBranchId] = useState<string>('');
+  const [reportBusy, setReportBusy] = useState<string | null>(null);
+  const selectedReportBranch = branches.find((b) => b.id === reportBranchId) || branches.find((b) => b.isHeadquarters) || branches[0] || null;
+  useEffect(() => {
+    if (!reportBranchId && branches.length) setReportBranchId(((branches.find((b) => b.isHeadquarters) || branches[0]).id));
+  }, [branches, reportBranchId]);
+
+  const reportOrders = selectedReportBranch ? adminOrders.filter((o) => o.branchId === selectedReportBranch.id) : adminOrders;
+  const handleExportOrders = async (mode: 'download' | 'whatsapp' | 'email') => {
+    try {
+      setReportBusy(`orders-${mode}`);
+      const { doc, filename } = await generateOrdersReportPdf(reportOrders, selectedReportBranch);
+      if (mode === 'download') {
+        downloadPdf(doc, filename);
+      } else {
+        await shareOrSendPdf(doc, filename, {
+          method: mode,
+          phone: selectedReportBranch?.phones?.[0],
+          email: selectedReportBranch?.email,
+          subject: `Kaffiika Orders Report - ${selectedReportBranch?.name || 'Branch'}`,
+          message: `Kaffiika Orders Report for ${selectedReportBranch?.name || 'selected branch'} (${reportOrders.length} orders).`,
+        });
+      }
+      notify(mode === 'download' ? 'Orders report downloaded.' : `Orders report prepared for ${mode}.`);
+    } catch (e: any) {
+      notify(e?.message || 'Failed to generate orders report.');
+    } finally {
+      setReportBusy(null);
+    }
+  };
+
+  const handleExportLogs = async (mode: 'download' | 'whatsapp' | 'email') => {
+    try {
+      setReportBusy(`logs-${mode}`);
+      const { doc, filename } = await generateLogsReportPdf(logs, selectedReportBranch);
+      if (mode === 'download') {
+        downloadPdf(doc, filename);
+      } else {
+        await shareOrSendPdf(doc, filename, {
+          method: mode,
+          phone: selectedReportBranch?.phones?.[0],
+          email: selectedReportBranch?.email,
+          subject: `Kaffiika Logs Report - ${selectedReportBranch?.name || 'Branch'}`,
+          message: `Kaffiika System Activity Logs report (${logs.length} entries).`,
+        });
+      }
+      notify(mode === 'download' ? 'Logs report downloaded.' : `Logs report prepared for ${mode}.`);
+    } catch (e: any) {
+      notify(e?.message || 'Failed to generate logs report.');
+    } finally {
+      setReportBusy(null);
+    }
+  };
 
   const refreshAdminData = async () => {
     try {
@@ -1015,9 +1071,32 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         {/* ==================== MODULE 3: CUSTOMER ORDERS & DISPATCH ==================== */}
         {activeModule === 'orders' && (
           <div className="space-y-4">
-            <div className="bg-white p-5 rounded-2xl border border-sky-200">
-              <h3 className="text-xl font-bold text-[#0A1E3C]">Customer Feed Orders & Proforma Quotes ({adminOrders.length})</h3>
-              <p className="text-xs text-slate-500">Select an order to view full details, update status, or delete.</p>
+            <div className="bg-white p-5 rounded-2xl border border-sky-200 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-xl font-bold text-[#0A1E3C]">Customer Feed Orders & Proforma Quotes ({adminOrders.length})</h3>
+                  <p className="text-xs text-slate-500">Select an order to view full details, update status, or delete.</p>
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F4F7FB] border border-sky-100 space-y-3">
+                <div className="flex flex-wrap items-center gap-3 justify-between">
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Export Orders Report (PDF)</div>
+                    <div className="text-[11px] text-slate-500">Header includes Kaffiika logo and selected branch details.</div>
+                  </div>
+                  <select value={reportBranchId} onChange={(e) => setReportBranchId(e.target.value)} className="px-3 py-2 rounded-xl bg-white border border-sky-300 text-xs font-bold text-[#0A1E3C]">
+                    {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </div>
+                <div className="text-[11px] text-slate-600">
+                  Branch: <strong>{selectedReportBranch?.name || '-'}</strong> • {selectedReportBranch?.phones?.[0] || 'No phone'} • {selectedReportBranch?.email || 'No email'} • Report orders: <strong>{reportOrders.length}</strong>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={!!reportBusy} onClick={() => handleExportOrders('download')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer disabled:opacity-60"><Download className="w-4 h-4" />{reportBusy === 'orders-download' ? 'Generating...' : 'Download PDF'}</button>
+                  <button type="button" disabled={!!reportBusy || !selectedReportBranch?.email} onClick={() => handleExportOrders('email')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-50 text-[#065AA7] text-xs font-bold cursor-pointer disabled:opacity-60"><Mail className="w-4 h-4" />{reportBusy === 'orders-email' ? 'Preparing...' : 'Send via Email'}</button>
+                  <button type="button" disabled={!!reportBusy || !selectedReportBranch?.phones?.[0]} onClick={() => handleExportOrders('whatsapp')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#061A36] text-xs font-bold cursor-pointer disabled:opacity-60"><MessageCircle className="w-4 h-4" />{reportBusy === 'orders-whatsapp' ? 'Preparing...' : 'Send via WhatsApp'}</button>
+                </div>
+              </div>
             </div>
 
             <div className="bg-white rounded-2xl border border-sky-200 overflow-hidden">
@@ -1617,12 +1696,33 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
         {activeModule === 'logs' && (
           <div className="space-y-4">
-            <div className="bg-white p-5 rounded-2xl border border-sky-200 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-xl font-bold text-[#0A1E3C]">System Activity Logs ({logs.length})</h3>
-                <p className="text-xs text-slate-500">Tracks sign-ins, orders, admin actions, and profile changes.</p>
+            <div className="bg-white p-5 rounded-2xl border border-sky-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-xl font-bold text-[#0A1E3C]">System Activity Logs ({logs.length})</h3>
+                  <p className="text-xs text-slate-500">Tracks sign-ins, orders, admin actions, and profile changes.</p>
+                </div>
+                <button type="button" onClick={refreshAdminData} className="px-4 py-2 rounded-xl bg-[#E6EFF8] hover:bg-sky-100 text-[#065AA7] text-xs font-bold cursor-pointer">Refresh</button>
               </div>
-              <button type="button" onClick={refreshAdminData} className="px-4 py-2 rounded-xl bg-[#E6EFF8] hover:bg-sky-100 text-[#065AA7] text-xs font-bold cursor-pointer">Refresh</button>
+              <div className="p-4 rounded-xl bg-[#F4F7FB] border border-sky-100 space-y-3">
+                <div className="flex flex-wrap items-center gap-3 justify-between">
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Export Logs Report (PDF)</div>
+                    <div className="text-[11px] text-slate-500">Header includes Kaffiika logo and selected branch details.</div>
+                  </div>
+                  <select value={reportBranchId} onChange={(e) => setReportBranchId(e.target.value)} className="px-3 py-2 rounded-xl bg-white border border-sky-300 text-xs font-bold text-[#0A1E3C]">
+                    {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </div>
+                <div className="text-[11px] text-slate-600">
+                  Branch: <strong>{selectedReportBranch?.name || '-'}</strong> • {selectedReportBranch?.phones?.[0] || 'No phone'} • {selectedReportBranch?.email || 'No email'}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={!!reportBusy} onClick={() => handleExportLogs('download')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer disabled:opacity-60"><Download className="w-4 h-4" />{reportBusy === 'logs-download' ? 'Generating...' : 'Download PDF'}</button>
+                  <button type="button" disabled={!!reportBusy || !selectedReportBranch?.email} onClick={() => handleExportLogs('email')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-50 text-[#065AA7] text-xs font-bold cursor-pointer disabled:opacity-60"><Mail className="w-4 h-4" />{reportBusy === 'logs-email' ? 'Preparing...' : 'Send via Email'}</button>
+                  <button type="button" disabled={!!reportBusy || !selectedReportBranch?.phones?.[0]} onClick={() => handleExportLogs('whatsapp')} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#061A36] text-xs font-bold cursor-pointer disabled:opacity-60"><MessageCircle className="w-4 h-4" />{reportBusy === 'logs-whatsapp' ? 'Preparing...' : 'Send via WhatsApp'}</button>
+                </div>
+              </div>
             </div>
             <div className="bg-white rounded-2xl border border-sky-200 overflow-hidden">
               <div className="overflow-x-auto">
