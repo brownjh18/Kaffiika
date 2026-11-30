@@ -212,6 +212,17 @@ export function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    const onExpired = () => {
+      setCurrentUser(null);
+      setIsProfileModalOpen(false);
+      setIsAuthModalOpen(true);
+      triggerToast('Your session expired. Please sign in again.');
+    };
+    window.addEventListener('kaffiika:auth-expired', onExpired);
+    return () => window.removeEventListener('kaffiika:auth-expired', onExpired);
+  }, []);
+
+  useEffect(() => {
     const token = getToken();
     const remember = !!localStorage.getItem('kaffiika_auth_token');
     if (!token) { setAuthReady(true); return; }

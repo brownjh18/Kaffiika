@@ -47,8 +47,14 @@ async function request(path: string, opts: RequestInit = {}) {
   let data: any = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (!res.ok) {
-    const msg = (data && typeof data === 'object' && (data.error || data.message))
-      || (res.status === 404 || res.status === 405 ? 'Backend API not available on this deployment. Deploy the backend and set VITE_API_URL, or run the API server locally.' : `Request failed (${res.status})`);
+    if (res.status === 401 && token && !(opts as any)._skipAuthExpired) {
+      setToken('');
+      try { window.dispatchEvent(new Event('kaffiika:auth-expired')); } catch {}
+    }
+    const msg = (res.status === 401 && token)
+      ? 'Your session has expired. Please sign in again.'
+      : ((data && typeof data === 'object' && (data.error || data.message))
+        || (res.status === 404 || res.status === 405 ? 'Backend API not available on this deployment. Deploy the backend and set VITE_API_URL, or run the API server locally.' : `Request failed (${res.status})`));
     const err: any = new Error(msg);
     err.status = res.status;
     throw err;
@@ -63,7 +69,7 @@ export const api = {
   verify: (body: any) => request('/api/auth/verify', { method: 'POST', body: JSON.stringify(body) }),
   resendCode: (body: any) => request('/api/auth/resend-code', { method: 'POST', body: JSON.stringify(body) }),
   google: (body: any) => request('/api/auth/google', { method: 'POST', body: JSON.stringify(body) }),
-  me: () => request('/api/auth/me'),
+  me: () => request('/api/auth/me', { _skipAuthExpired: true } as any),
   updateProfile: (body: any) => request('/api/auth/profile', { method: 'PUT', body: JSON.stringify(body) }),
   createOrder: (body: any) => request('/api/orders', { method: 'POST', body: JSON.stringify(body) }),
   initiatePesapalPayment: (body: any) => request('/api/payments/pesapal/initiate', { method: 'POST', body: JSON.stringify(body) }),
