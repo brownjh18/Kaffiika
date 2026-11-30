@@ -990,6 +990,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           <button
                             type="button"
                             onClick={() => {
+                              if (!confirm(`Delete product "${prod.name}"? This cannot be undone.`)) return;
                               onDeleteProduct(prod.id);
                               notify(`Deleted ${prod.name}`);
                             }}
@@ -1067,7 +1068,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           <option value="Pending">Status: Pending</option><option value="Processing">Status: Processing</option><option value="Dispatched">Status: Dispatched</option><option value="Completed">Status: Completed</option>
                         </select>
                       ); })()}
-                      <button type="button" onClick={async () => { try { await api.adminDeleteOrder(order.id); } catch {} onDeleteOrder(order.id); setAdminOrders((prev) => prev.filter((o) => o.id !== order.id)); setSelectedOrderDetail(null); notify(`Removed order ${order.reference}`); }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 text-xs font-bold cursor-pointer"><Trash2 className="w-4 h-4" /> Delete Order</button>
+                      <button type="button" onClick={async () => { if (!confirm(`Delete order ${order.reference}? This cannot be undone.`)) return; try { await api.adminDeleteOrder(order.id); } catch {} onDeleteOrder(order.id); setAdminOrders((prev) => prev.filter((o) => o.id !== order.id)); setSelectedOrderDetail(null); notify(`Removed order ${order.reference}`); }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 text-xs font-bold cursor-pointer"><Trash2 className="w-4 h-4" /> Delete Order</button>
                     </div>
 
                     <div className="space-y-2 mb-4">
@@ -1166,7 +1167,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <span className="text-[10px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-[#E6EFF8] text-[#065AA7]">{branch.region}</span>
                         <div className="flex items-center gap-1">
                           <button type="button" onClick={() => setEditingBranch({ ...branch, phones: [...(branch.phones || [])] })} className="p-1.5 rounded-lg bg-sky-50 hover:bg-[#065AA7] hover:text-white text-[#065AA7] cursor-pointer" title="Edit"><Edit3 className="w-4 h-4" /></button>
-                          {!branch.isHeadquarters && <button type="button" onClick={() => { onDeleteBranch(branch.id); notify(`Removed ${branch.name}`); }} className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 cursor-pointer" title="Delete"><Trash2 className="w-4 h-4" /></button>}
+                          {!branch.isHeadquarters && <button type="button" onClick={() => { if (!confirm(`Delete branch "${branch.name}"? This cannot be undone.`)) return; onDeleteBranch(branch.id); notify(`Removed ${branch.name}`); }} className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 cursor-pointer" title="Delete"><Trash2 className="w-4 h-4" /></button>}
                         </div>
                       </div>
                       <h4 className="font-bold text-base text-[#0A1E3C] mt-2">{branch.name}</h4>
@@ -1365,7 +1366,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button type="button" onClick={() => setEditingBlog({ ...post, contacts: [...(post.contacts || [])], content: [...(post.content || [])] })} className="p-2 rounded-lg bg-sky-50 hover:bg-[#065AA7] hover:text-white text-[#065AA7] cursor-pointer" title="Edit"><Edit3 className="w-4 h-4" /></button>
-                    <button type="button" onClick={() => { onDeleteBlog(post.id); notify(`Deleted blog post: ${post.title}`); }} className="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 cursor-pointer" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => { if (!confirm(`Delete blog post "${post.title}"? This cannot be undone.`)) return; onDeleteBlog(post.id); notify(`Deleted blog post: ${post.title}`); }} className="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 cursor-pointer" title="Delete"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
               ))}
@@ -1477,7 +1478,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button type="button" onClick={() => setEditingTeam({ ...m, phones: [...(m.phones || [])] })} className="p-2 rounded-lg bg-sky-50 hover:bg-[#065AA7] hover:text-white text-[#065AA7] cursor-pointer" title="Edit"><Edit3 className="w-4 h-4" /></button>
-                    <button type="button" onClick={() => { onDeleteTeamMember(m.id); notify(`Deleted ${m.name}`); }} className="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 cursor-pointer" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => { if (!confirm(`Delete team member "${m.name}"? This cannot be undone.`)) return; onDeleteTeamMember(m.id); notify(`Deleted ${m.name}`); }} className="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 cursor-pointer" title="Delete"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
               ))}
