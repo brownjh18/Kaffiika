@@ -129,7 +129,7 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
   useEffect(() => {
     const map = mapInstance.current;
     if (!map || !focusedBranch?.lat || !focusedBranch?.lng) return;
-    map.panTo([focusedBranch.lat, focusedBranch.lng], { animate: true });
+    map.flyTo([focusedBranch.lat, focusedBranch.lng], 15, { animate: true, duration: 0.8 });
   }, [focusedBranchId, focusedBranch?.lat, focusedBranch?.lng]);
 
   return (
