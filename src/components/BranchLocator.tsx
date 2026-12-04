@@ -51,6 +51,10 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
     selectedBranchId || 'hq-kampala'
   );
 
+  useEffect(() => {
+    if (selectedBranchId) setFocusedBranchId(selectedBranchId);
+  }, [selectedBranchId]);
+
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstance = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
