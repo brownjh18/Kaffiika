@@ -54,6 +54,8 @@ export interface Branch {
   region: 'Kampala Metro' | 'Wakiso & Central' | 'Mukono & Eastern' | 'Masaka & Western';
   districtOrArea: string;
   mapCoords: { x: number; y: number };
+  lat?: number;
+  lng?: number;
   isHeadquarters?: boolean;
 }
 
@@ -1446,6 +1448,8 @@ export const BRANCHES: Branch[] = [
     region: "Kampala Metro",
     districtOrArea: "Kaffiika Animal Feeds Headoffice Mengo, Sentema Road, Kampala, Uganda",
     mapCoords: { x: 52, y: 66 },
+    lat: 0.3075,
+    lng: 32.5555,
     isHeadquarters: true,
   },
   {
@@ -1456,6 +1460,8 @@ export const BRANCHES: Branch[] = [
     region: "Kampala Metro",
     districtOrArea: "Bweyogerere",
     mapCoords: { x: 30, y: 30 },
+    lat: 0.3576,
+    lng: 32.6631,
   },
   {
     id: "kajjansi-branch",
@@ -1465,6 +1471,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Kajjansi",
     mapCoords: { x: 45, y: 40 },
+    lat: 0.2098,
+    lng: 32.5347,
   },
   {
     id: "masaka-branch",
@@ -1474,6 +1482,8 @@ export const BRANCHES: Branch[] = [
     region: "Masaka & Western",
     districtOrArea: "Masaka",
     mapCoords: { x: 20, y: 80 },
+    lat: -0.3338,
+    lng: 31.7341,
   },
   {
     id: "gayaza-branch",
@@ -1483,6 +1493,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Gayaza",
     mapCoords: { x: 50, y: 35 },
+    lat: 0.4524,
+    lng: 32.6126,
   },
   {
     id: "buloba-branch",
@@ -1492,6 +1504,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Buloba",
     mapCoords: { x: 35, y: 55 },
+    lat: 0.3258,
+    lng: 32.4468,
   },
   {
     id: "entebbe-branch",
@@ -1501,6 +1515,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Entebbe",
     mapCoords: { x: 25, y: 60 },
+    lat: 0.0512,
+    lng: 32.4637,
   },
   {
     id: "mengo-branch",
@@ -1510,6 +1526,8 @@ export const BRANCHES: Branch[] = [
     region: "Kampala Metro",
     districtOrArea: "Mengo",
     mapCoords: { x: 52, y: 62 },
+    lat: 0.3102,
+    lng: 32.5588,
   },
   {
     id: "container-village-branch",
@@ -1519,6 +1537,8 @@ export const BRANCHES: Branch[] = [
     region: "Kampala Metro",
     districtOrArea: "Container Village",
     mapCoords: { x: 55, y: 65 },
+    lat: 0.313,
+    lng: 32.579,
   },
   {
     id: "nateete-branch",
@@ -1528,6 +1548,8 @@ export const BRANCHES: Branch[] = [
     region: "Kampala Metro",
     districtOrArea: "Nateete",
     mapCoords: { x: 48, y: 60 },
+    lat: 0.3017,
+    lng: 32.5345,
   },
   {
     id: "kisenyi-branch",
@@ -1537,6 +1559,8 @@ export const BRANCHES: Branch[] = [
     region: "Kampala Metro",
     districtOrArea: "Kisenyi",
     mapCoords: { x: 52, y: 68 },
+    lat: 0.3128,
+    lng: 32.5702,
   },
   {
     id: "wobulenzi-branch",
@@ -1546,6 +1570,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Wobulenzi",
     mapCoords: { x: 55, y: 25 },
+    lat: 0.7282,
+    lng: 32.5121,
   },
   {
     id: "mbarara-branch",
@@ -1555,6 +1581,8 @@ export const BRANCHES: Branch[] = [
     region: "Masaka & Western",
     districtOrArea: "Mbarara",
     mapCoords: { x: 15, y: 85 },
+    lat: -0.6072,
+    lng: 30.6545,
   },
   {
     id: "mukono-branch",
@@ -1564,6 +1592,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Mukono",
     mapCoords: { x: 65, y: 55 },
+    lat: 0.3533,
+    lng: 32.7553,
   },
   {
     id: "seeta-branch",
@@ -1573,6 +1603,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Seeta",
     mapCoords: { x: 68, y: 52 },
+    lat: 0.3647,
+    lng: 32.7324,
   },
   {
     id: "lugazi-branch",
@@ -1582,6 +1614,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Lugazi",
     mapCoords: { x: 75, y: 50 },
+    lat: 0.3679,
+    lng: 32.9408,
   },
   {
     id: "kireka-branch",
@@ -1591,6 +1625,8 @@ export const BRANCHES: Branch[] = [
     region: "Kampala Metro",
     districtOrArea: "Kireka",
     mapCoords: { x: 60, y: 58 },
+    lat: 0.347,
+    lng: 32.635,
   },
   {
     id: "kalagi-branch",
@@ -1600,6 +1636,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Kalagi",
     mapCoords: { x: 72, y: 48 },
+    lat: 0.39,
+    lng: 32.76,
   },
   {
     id: "jinja-branch",
@@ -1609,6 +1647,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Jinja",
     mapCoords: { x: 85, y: 45 },
+    lat: 0.4244,
+    lng: 33.2041,
   },
   {
     id: "misinde-branch",
@@ -1618,6 +1658,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Misinde",
     mapCoords: { x: 70, y: 55 },
+    lat: 0.43,
+    lng: 32.82,
   },
   {
     id: "kayunga-branch",
@@ -1627,6 +1669,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Kayunga",
     mapCoords: { x: 78, y: 40 },
+    lat: 0.7025,
+    lng: 32.8886,
   },
   {
     id: "iganga-branch",
@@ -1636,6 +1680,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Iganga",
     mapCoords: { x: 90, y: 42 },
+    lat: 0.6092,
+    lng: 33.4686,
   },
   {
     id: "mbale-branch",
@@ -1645,6 +1691,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Mbale",
     mapCoords: { x: 95, y: 35 },
+    lat: 1.0747,
+    lng: 34.1747,
   },
   {
     id: "busia-branch",
@@ -1654,6 +1702,8 @@ export const BRANCHES: Branch[] = [
     region: "Mukono & Eastern",
     districtOrArea: "Busia",
     mapCoords: { x: 98, y: 30 },
+    lat: 0.4669,
+    lng: 34.0922,
   },
   {
     id: "nansana-branch",
@@ -1663,6 +1713,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Nansana",
     mapCoords: { x: 40, y: 50 },
+    lat: 0.3639,
+    lng: 32.5286,
   },
   {
     id: "mityana-branch",
@@ -1672,6 +1724,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Mityana",
     mapCoords: { x: 35, y: 45 },
+    lat: 0.4172,
+    lng: 32.0228,
   },
   {
     id: "kyotera-branch",
@@ -1681,6 +1735,8 @@ export const BRANCHES: Branch[] = [
     region: "Masaka & Western",
     districtOrArea: "Kyotera",
     mapCoords: { x: 22, y: 82 },
+    lat: -0.6156,
+    lng: 31.5453,
   },
   {
     id: "matuga-branch",
@@ -1690,6 +1746,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Matugga",
     mapCoords: { x: 42, y: 38 },
+    lat: 0.469,
+    lng: 32.521,
   },
   {
     id: "wakiso-branch",
@@ -1699,6 +1757,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Wakiso",
     mapCoords: { x: 38, y: 48 },
+    lat: 0.4044,
+    lng: 32.4594,
   },
   {
     id: "kawempe-branch",
@@ -1708,6 +1768,8 @@ export const BRANCHES: Branch[] = [
     region: "Kampala Metro",
     districtOrArea: "Kawempe",
     mapCoords: { x: 50, y: 58 },
+    lat: 0.3797,
+    lng: 32.5574,
   },
   {
     id: "nabbingo-branch",
@@ -1717,6 +1779,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Nabbingo",
     mapCoords: { x: 32, y: 58 },
+    lat: 0.29,
+    lng: 32.485,
   },
   {
     id: "nakawuka-branch",
@@ -1726,6 +1790,8 @@ export const BRANCHES: Branch[] = [
     region: "Wakiso & Central",
     districtOrArea: "Nakawuka",
     mapCoords: { x: 28, y: 72 },
+    lat: 0.18,
+    lng: 32.48,
   },
   {
     id: "buwama-branch",
@@ -1735,6 +1801,8 @@ export const BRANCHES: Branch[] = [
     region: "Masaka & Western",
     districtOrArea: "Buwama",
     mapCoords: { x: 30, y: 75 },
+    lat: 0.057,
+    lng: 32.117,
   },
 ];
 

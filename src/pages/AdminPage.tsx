@@ -325,12 +325,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     name: string;
     manager: string;
     phone: string;
+    email: string;
     region: Branch['region'];
     districtOrArea: string;
   }>({
     name: '',
     manager: '',
     phone: '+256 ',
+    email: '',
     region: 'Wakiso & Central',
     districtOrArea: '',
   });
@@ -432,6 +434,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       name: newBranchForm.name,
       manager: newBranchForm.manager || 'Branch Manager',
       phones: [newBranchForm.phone || '+256 782 478 743'],
+      email: newBranchForm.email.trim() || '',
       region: newBranchForm.region,
       districtOrArea: newBranchForm.districtOrArea || newBranchForm.name,
       mapCoords: { x: 52, y: 62 },
@@ -441,6 +444,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       name: '',
       manager: '',
       phone: '+256 ',
+      email: '',
       region: 'Wakiso & Central',
       districtOrArea: '',
     });
@@ -1390,6 +1394,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     <div><label className="block text-xs font-bold text-slate-600 mb-1">Branch Name *</label><input type="text" required value={newBranchForm.name} onChange={(e) => setNewBranchForm({ ...newBranchForm, name: e.target.value })} placeholder="e.g. Lira Branch" className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" /></div>
                     <div><label className="block text-xs font-bold text-slate-600 mb-1">Branch Manager Name *</label><input type="text" required value={newBranchForm.manager} onChange={(e) => setNewBranchForm({ ...newBranchForm, manager: e.target.value })} placeholder="e.g. Okello Daniel" className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" /></div>
                     <div><label className="block text-xs font-bold text-slate-600 mb-1">Manager Phone Number *</label><input type="text" required value={newBranchForm.phone} onChange={(e) => setNewBranchForm({ ...newBranchForm, phone: e.target.value })} placeholder="+256 772 000 000" className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm font-mono-tech" /></div>
+                    <div><label className="block text-xs font-bold text-slate-600 mb-1">Branch Email</label><input type="email" value={newBranchForm.email} onChange={(e) => setNewBranchForm({ ...newBranchForm, email: e.target.value })} placeholder="branch@kaffiikafeeds.com" className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" /></div>
                     <div><label className="block text-xs font-bold text-slate-600 mb-1">Region Corridor</label>
                       <select value={newBranchForm.region} onChange={(e) => setNewBranchForm({ ...newBranchForm, region: e.target.value as Branch['region'] })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm">
                         <option value="Kampala Metro">Kampala Metro</option><option value="Wakiso & Central">Wakiso & Central</option><option value="Mukono & Eastern">Mukono & Eastern</option><option value="Masaka & Western">Masaka & Western</option>
@@ -1414,6 +1419,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     <div><label className="block text-xs font-bold text-slate-600 mb-1">Branch Name</label><input type="text" value={editingBranch.name} onChange={(e) => setEditingBranch({ ...editingBranch, name: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" /></div>
                     <div><label className="block text-xs font-bold text-slate-600 mb-1">Manager Name</label><input type="text" value={editingBranch.manager} onChange={(e) => setEditingBranch({ ...editingBranch, manager: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" /></div>
                     <div><label className="block text-xs font-bold text-slate-600 mb-1">Primary Phone</label><input type="text" value={editingBranch.phones[0] || ''} onChange={(e) => setEditingBranch({ ...editingBranch, phones: [e.target.value, ...editingBranch.phones.slice(1)] })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm font-mono-tech" /></div>
+                    <div><label className="block text-xs font-bold text-slate-600 mb-1">Branch Email</label><input type="email" value={editingBranch.email || ''} onChange={(e) => setEditingBranch({ ...editingBranch, email: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" /></div>
                     <div><label className="block text-xs font-bold text-slate-600 mb-1">Region Corridor</label>
                       <select value={editingBranch.region} onChange={(e) => setEditingBranch({ ...editingBranch, region: e.target.value as Branch['region'] })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm">
                         <option value="Kampala Metro">Kampala Metro</option><option value="Wakiso & Central">Wakiso & Central</option><option value="Mukono & Eastern">Mukono & Eastern</option><option value="Masaka & Western">Masaka & Western</option>
@@ -1455,6 +1461,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <div className="mt-2 space-y-1 text-xs text-slate-600">
                         <div><span className="font-bold text-slate-400 uppercase text-[10px]">Manager: </span>{branch.manager}</div>
                         <div><span className="font-bold text-slate-400 uppercase text-[10px]">Phone: </span><span className="font-mono-tech text-[#065AA7]">{branch.phones[0] || '—'}</span></div>
+                        <div><span className="font-bold text-slate-400 uppercase text-[10px]">Email: </span><span className="text-[#065AA7] break-all">{branch.email || '—'}</span></div>
                         <div><span className="font-bold text-slate-400 uppercase text-[10px]">Area: </span>{branch.districtOrArea}</div>
                       </div>
                     </div>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Phone,
   Search,
@@ -7,7 +7,10 @@ import {
   CheckCircle2,
   Building2,
   Navigation,
+  MapPin,
 } from 'lucide-react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { Branch } from '../data/kaffiikaData';
 
 interface BranchLocatorProps {
@@ -24,6 +27,19 @@ const REGIONS: ('All' | Branch['region'])[] = [
   'Masaka & Western',
 ];
 
+const FALLBACK_CENTER: [number, number] = [0.3476, 32.5825];
+
+function makeIcon(color: string, size: number, ring?: string) {
+  const ringStyle = ring ? `box-shadow:0 0 0 4px ${ring};` : '';
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:2px solid #fff;${ringStyle}"></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2],
+  });
+}
+
 export const BranchLocator: React.FC<BranchLocatorProps> = ({
   branches,
   selectedBranchId,
@@ -34,6 +50,10 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
   const [focusedBranchId, setFocusedBranchId] = useState<string>(
     selectedBranchId || 'hq-kampala'
   );
+
+  const mapRef = useRef<HTMLDivElement | null>(null);
+  const mapInstance = useRef<L.Map | null>(null);
+  const markersLayer = useRef<L.LayerGroup | null>(null);
 
   const filteredBranches = useMemo(() => {
     return branches.filter((b) => {
@@ -58,10 +78,59 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
     return digits;
   };
 
+  useEffect(() => {
+    if (!mapRef.current || mapInstance.current) return;
+    const map = L.map(mapRef.current, { zoomControl: true, scrollWheelZoom: true }).setView(FALLBACK_CENTER, 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(map);
+    markersLayer.current = L.layerGroup().addTo(map);
+    mapInstance.current = map;
+    setTimeout(() => map.invalidateSize(), 0);
+    return () => {
+      map.remove();
+      mapInstance.current = null;
+      markersLayer.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapInstance.current;
+    const layer = markersLayer.current;
+    if (!map || !layer) return;
+    layer.clearLayers();
+    const bounds: [number, number][] = [];
+    branches.forEach((branch) => {
+      const lat = branch.lat;
+      const lng = branch.lng;
+      if (typeof lat !== 'number' || typeof lng !== 'number') return;
+      bounds.push([lat, lng]);
+      const isFocused = branch.id === focusedBranchId;
+      const isSelectedPickup = branch.id === selectedBranchId;
+      const color = isFocused ? '#F59E0B' : branch.isHeadquarters ? '#F59E0B' : isSelectedPickup ? '#38BDF8' : '#065AA7';
+      const size = isFocused ? 18 : branch.isHeadquarters ? 16 : 12;
+      const ring = isFocused ? 'rgba(245,158,11,0.35)' : isSelectedPickup ? 'rgba(56,189,248,0.3)' : undefined;
+      const marker = L.marker([lat, lng], { icon: makeIcon(color, size, ring) });
+      marker.on('click', () => setFocusedBranchId(branch.id));
+      marker.bindTooltip(branch.name, { direction: 'top', offset: [0, -8] });
+      marker.addTo(layer);
+    });
+    if (bounds.length && !map._loadedOnceFit) {
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 10 });
+      (map as any)._loadedOnceFit = true;
+    }
+  }, [branches, focusedBranchId, selectedBranchId]);
+
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map || !focusedBranch?.lat || !focusedBranch?.lng) return;
+    map.panTo([focusedBranch.lat, focusedBranch.lng], { animate: true });
+  }, [focusedBranchId, focusedBranch?.lat, focusedBranch?.lng]);
+
   return (
     <section className="py-12 bg-[#F4F7FB] relative">
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Search & Region Filter Bar */}
         <div className="bg-white p-4 rounded-2xl border border-sky-200 mb-8 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shadow-2xs">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -107,134 +176,25 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Interactive Stylized Uganda Corridor Map (5 columns) */}
           <div className="lg:col-span-5 bg-[#061A36] text-white rounded-2xl p-6 border border-sky-400/20 shadow-xl lg:sticky lg:top-24">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <span className="text-[11px] font-mono-tech uppercase tracking-wider text-[#F59E0B] font-bold">
-                  UGANDA FEED CORRIDOR MAP
+                  UGANDA BRANCH MAP
                 </span>
                 <h3 className="text-lg font-bold text-white">
-                  Interactive Branch Radar ({branches.length} Branches)
+                  Interactive Branch Map ({branches.length} Branches)
                 </h3>
               </div>
-              <span className="text-xs font-mono-tech bg-white/10 px-2.5 py-1 rounded-md text-sky-200">
-                Click any pin
+              <span className="text-xs font-mono-tech bg-white/10 px-2.5 py-1 rounded-md text-sky-200 inline-flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" /> Live Map
               </span>
             </div>
 
-            {/* SVG Map Canvas */}
-            <div className="relative w-full aspect-[4/3] rounded-xl bg-[#041226] border border-sky-400/20 overflow-hidden mb-5">
-              <svg
-                viewBox="0 0 100 100"
-                className="w-full h-full"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <line x1="0" y1="25" x2="100" y2="25" stroke="rgba(56,189,248,0.06)" strokeWidth="0.5" />
-                <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(56,189,248,0.06)" strokeWidth="0.5" />
-                <line x1="0" y1="75" x2="100" y2="75" stroke="rgba(56,189,248,0.06)" strokeWidth="0.5" />
-                <line x1="25" y1="0" x2="25" y2="100" stroke="rgba(56,189,248,0.06)" strokeWidth="0.5" />
-                <line x1="50" y1="0" x2="50" y2="100" stroke="rgba(56,189,248,0.06)" strokeWidth="0.5" />
-                <line x1="75" y1="0" x2="75" y2="100" stroke="rgba(56,189,248,0.06)" strokeWidth="0.5" />
-
-                {/* Uganda Landmass Contour */}
-                <path
-                  d="M15 88 L12 65 L24 38 L36 16 L65 14 L86 32 L88 64 L68 78 L42 90 Z"
-                  fill="rgba(6, 90, 167, 0.32)"
-                  stroke="rgba(56, 189, 248, 0.55)"
-                  strokeWidth="0.8"
-                />
-
-                {/* Lake Victoria Water Body */}
-                <path
-                  d="M42 74 Q58 68 78 72 L82 96 L38 96 Z"
-                  fill="rgba(2, 132, 199, 0.25)"
-                  stroke="rgba(56, 189, 248, 0.45)"
-                  strokeWidth="0.6"
-                />
-                <text
-                  x="62"
-                  y="88"
-                  fill="rgba(125, 211, 252, 0.65)"
-                  fontSize="3.2"
-                  fontFamily="JetBrains Mono, monospace"
-                >
-                  LAKE VICTORIA
-                </text>
-
-                {/* Major Feed Transport Highways */}
-                <path
-                  d="M52 66 L37 77 L22 78"
-                  stroke="rgba(245, 158, 11, 0.55)"
-                  strokeWidth="0.9"
-                  strokeDasharray="2 1.5"
-                />
-                <path
-                  d="M52 66 L60 65 L68 64 L73 61 L82 50"
-                  stroke="rgba(245, 158, 11, 0.55)"
-                  strokeWidth="0.9"
-                  strokeDasharray="2 1.5"
-                />
-                <path
-                  d="M73 61 L81 64"
-                  stroke="rgba(245, 158, 11, 0.55)"
-                  strokeWidth="0.9"
-                  strokeDasharray="2 1.5"
-                />
-                <path
-                  d="M52 66 L50 52"
-                  stroke="rgba(245, 158, 11, 0.55)"
-                  strokeWidth="0.9"
-                  strokeDasharray="2 1.5"
-                />
-                <path
-                  d="M52 66 L40 63"
-                  stroke="rgba(245, 158, 11, 0.55)"
-                  strokeWidth="0.9"
-                  strokeDasharray="2 1.5"
-                />
-
-                <text x="16" y="72" fill="rgba(255,255,255,0.45)" fontSize="3" fontWeight="600">
-                  WESTERN
-                </text>
-                <text x="43" y="47" fill="rgba(255,255,255,0.45)" fontSize="3" fontWeight="600">
-                  CENTRAL
-                </text>
-                <text x="72" y="45" fill="rgba(255,255,255,0.45)" fontSize="3" fontWeight="600">
-                  EASTERN
-                </text>
-              </svg>
-
-              {/* Interactive Pins for Branches */}
-              {branches.map((branch) => {
-                const isFocused = branch.id === focusedBranch.id;
-                const isSelectedPickup = branch.id === selectedBranchId;
-                return (
-                  <button
-                    key={branch.id}
-                    type="button"
-                    onClick={() => setFocusedBranchId(branch.id)}
-                    title={`${branch.name} (${branch.manager})`}
-                    style={{
-                      left: `${branch.mapCoords.x}%`,
-                      top: `${branch.mapCoords.y}%`,
-                    }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-all cursor-pointer ${
-                      isFocused
-                        ? 'w-5 h-5 bg-[#F59E0B] ring-4 ring-[#F59E0B]/40 z-30 scale-125'
-                        : isSelectedPickup
-                        ? 'w-4 h-4 bg-sky-400 ring-2 ring-white z-20'
-                        : branch.isHeadquarters
-                        ? 'w-4 h-4 bg-amber-400 ring-2 ring-amber-400/30 z-20'
-                        : 'w-2.5 h-2.5 bg-sky-400/85 hover:bg-[#F59E0B] hover:scale-125 z-10'
-                    }`}
-                  />
-                );
-              })}
+            <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-sky-400/20 mb-5 bg-[#041226]">
+              <div ref={mapRef} className="absolute inset-0" />
             </div>
 
-            {/* Active Branch Spotlight Card inside Map Panel */}
             <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/15">
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div>
@@ -288,7 +248,6 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Branch Directory Grid (7 columns) */}
           <div className="lg:col-span-7">
             <div className="flex items-center justify-between mb-4 text-xs text-slate-600">
               <span>
@@ -360,7 +319,6 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
                       </div>
                     </div>
 
-                    {/* Quick Action Buttons */}
                     <div className="mt-4 pt-3 border-t border-sky-100 flex items-center gap-2">
                       <a
                         href={`tel:${branch.phones[0].replace(/\s+/g, '')}`}
