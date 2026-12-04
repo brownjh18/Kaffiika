@@ -47,6 +47,8 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstance = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
+  const didInitialFit = useRef(false);
+  const skipNextFly = useRef(true);
 
   const filteredBranches = useMemo(() => {
     return branches.filter((b) => {
@@ -73,15 +75,32 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
-    const map = L.map(mapRef.current, { zoomControl: true, scrollWheelZoom: true }).setView(FALLBACK_CENTER, 8);
+    const map = L.map(mapRef.current, { zoomControl: true, scrollWheelZoom: true }).setView(FALLBACK_CENTER, 7);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(map);
     markersLayer.current = L.layerGroup().addTo(map);
     mapInstance.current = map;
-    setTimeout(() => map.invalidateSize(), 0);
+
+    const invalidate = () => map.invalidateSize();
+    const t1 = setTimeout(invalidate, 0);
+    const t2 = setTimeout(invalidate, 250);
+    const t3 = setTimeout(invalidate, 750);
+    window.addEventListener('resize', invalidate);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mapRef.current) {
+      ro = new ResizeObserver(() => invalidate());
+      ro.observe(mapRef.current);
+    }
+
     return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      window.removeEventListener('resize', invalidate);
+      ro?.disconnect();
       map.remove();
       mapInstance.current = null;
       markersLayer.current = null;
@@ -101,29 +120,52 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
       bounds.push([lat, lng]);
       const isFocused = branch.id === focusedBranchId;
       const isSelectedPickup = branch.id === selectedBranchId;
-      const color = isFocused ? '#F59E0B' : isSelectedPickup ? '#38BDF8' : '#065AA7';
-      const radius = isFocused ? 10 : branch.isHeadquarters ? 9 : 7;
+      const color = isFocused ? '#F59E0B' : isSelectedPickup ? '#0EA5E9' : '#065AA7';
+      const radius = isFocused ? 11 : isSelectedPickup ? 10 : branch.isHeadquarters ? 8 : 7;
+
+      if (isFocused || isSelectedPickup) {
+        L.circleMarker([lat, lng], {
+          radius: radius + 6,
+          color: isFocused ? '#F59E0B' : '#0EA5E9',
+          weight: 2,
+          fillColor: isFocused ? '#F59E0B' : '#0EA5E9',
+          fillOpacity: 0.18,
+          interactive: false,
+        }).addTo(layer);
+      }
+
       const marker = L.circleMarker([lat, lng], {
         radius,
         color: '#FFFFFF',
-        weight: 2,
+        weight: 3,
         fillColor: color,
         fillOpacity: 1,
+        bubblingMouseEvents: false,
       });
-      marker.on('click', () => setFocusedBranchId(branch.id));
-      marker.bindTooltip(branch.name, { direction: 'top', offset: [0, -6] });
+      marker.on('click', () => {
+        skipNextFly.current = false;
+        setFocusedBranchId(branch.id);
+      });
+      marker.bindTooltip(branch.name, { direction: 'top', offset: [0, -8] });
       marker.addTo(layer);
+      if (isFocused || isSelectedPickup) marker.bringToFront();
     });
-    if (bounds.length && !map._loadedOnceFit) {
+
+    if (bounds.length && !didInitialFit.current) {
       map.fitBounds(bounds, { padding: [30, 30], maxZoom: 10 });
-      (map as any)._loadedOnceFit = true;
+      didInitialFit.current = true;
     }
   }, [branches, focusedBranchId, selectedBranchId]);
 
   useEffect(() => {
     const map = mapInstance.current;
     if (!map || !focusedBranch?.lat || !focusedBranch?.lng) return;
-    map.flyTo([focusedBranch.lat, focusedBranch.lng], 15, { animate: true, duration: 0.8 });
+    if (skipNextFly.current) {
+      skipNextFly.current = false;
+      return;
+    }
+    map.invalidateSize();
+    map.setView([focusedBranch.lat, focusedBranch.lng], 15, { animate: false });
   }, [focusedBranchId, focusedBranch?.lat, focusedBranch?.lng]);
 
   return (
@@ -263,7 +305,10 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
                 return (
                   <div
                     key={branch.id}
-                    onClick={() => setFocusedBranchId(branch.id)}
+                    onClick={() => {
+                      skipNextFly.current = false;
+                      setFocusedBranchId(branch.id);
+                    }}
                     className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                       isFocused
                         ? 'bg-white border-[#065AA7] ring-2 ring-[#065AA7]/20 shadow-md'
