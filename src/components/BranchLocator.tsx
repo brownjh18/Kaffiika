@@ -29,17 +29,6 @@ const REGIONS: ('All' | Branch['region'])[] = [
 
 const FALLBACK_CENTER: [number, number] = [0.3476, 32.5825];
 
-function makeIcon(color: string, size: number, ring?: string) {
-  const ringStyle = ring ? `box-shadow:0 0 0 4px ${ring};` : '';
-  return L.divIcon({
-    className: '',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:2px solid #fff;${ringStyle}"></div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
-  });
-}
-
 export const BranchLocator: React.FC<BranchLocatorProps> = ({
   branches,
   selectedBranchId,
@@ -112,12 +101,17 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
       bounds.push([lat, lng]);
       const isFocused = branch.id === focusedBranchId;
       const isSelectedPickup = branch.id === selectedBranchId;
-      const color = isFocused ? '#F59E0B' : branch.isHeadquarters ? '#F59E0B' : isSelectedPickup ? '#38BDF8' : '#065AA7';
-      const size = isFocused ? 18 : branch.isHeadquarters ? 16 : 12;
-      const ring = isFocused ? 'rgba(245,158,11,0.35)' : isSelectedPickup ? 'rgba(56,189,248,0.3)' : undefined;
-      const marker = L.marker([lat, lng], { icon: makeIcon(color, size, ring) });
+      const color = isFocused ? '#F59E0B' : isSelectedPickup ? '#38BDF8' : '#065AA7';
+      const radius = isFocused ? 10 : branch.isHeadquarters ? 9 : 7;
+      const marker = L.circleMarker([lat, lng], {
+        radius,
+        color: '#FFFFFF',
+        weight: 2,
+        fillColor: color,
+        fillOpacity: 1,
+      });
       marker.on('click', () => setFocusedBranchId(branch.id));
-      marker.bindTooltip(branch.name, { direction: 'top', offset: [0, -8] });
+      marker.bindTooltip(branch.name, { direction: 'top', offset: [0, -6] });
       marker.addTo(layer);
     });
     if (bounds.length && !map._loadedOnceFit) {
