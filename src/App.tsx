@@ -139,7 +139,21 @@ export function App() {
       try {
         const data = await api.bootstrap();
         if (Array.isArray(data.products) && data.products.length) setProducts(data.products);
-        if (Array.isArray(data.branches) && data.branches.length) setBranches(data.branches);
+        if (Array.isArray(data.branches) && data.branches.length) {
+          const byId = new Map(BRANCHES.map((b) => [b.id, b]));
+          setBranches(
+            data.branches.map((b: Branch) => {
+              const fallback = byId.get(b.id);
+              return {
+                ...fallback,
+                ...b,
+                lat: typeof b.lat === 'number' ? b.lat : fallback?.lat,
+                lng: typeof b.lng === 'number' ? b.lng : fallback?.lng,
+                mapCoords: b.mapCoords || fallback?.mapCoords || { x: 50, y: 50 },
+              };
+            })
+          );
+        }
         if (Array.isArray(data.blogs)) setBlogs(data.blogs);
         if (Array.isArray(data.team)) setTeam(data.team);
       } catch (e) {
@@ -429,13 +443,27 @@ export function App() {
     void api.adminDeleteOrder(orderId).catch(console.error);
   };
 
+  const mergeBranchCoords = (branch: Branch, existing?: Branch) => {
+    const fallback = BRANCHES.find((b) => b.id === branch.id) || existing;
+    return {
+      ...branch,
+      lat: typeof branch.lat === 'number' ? branch.lat : fallback?.lat,
+      lng: typeof branch.lng === 'number' ? branch.lng : fallback?.lng,
+      mapCoords: branch.mapCoords || fallback?.mapCoords || { x: 50, y: 50 },
+    };
+  };
+
   const handleUpdateBranch = (updated: Branch) => {
-    setBranches((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-    void api.adminUpsert('branches', updated).catch(console.error);
+    setBranches((prev) =>
+      prev.map((b) => (b.id === updated.id ? mergeBranchCoords(updated, b) : b))
+    );
+    const existing = branches.find((b) => b.id === updated.id);
+    void api.adminUpsert('branches', mergeBranchCoords(updated, existing)).catch(console.error);
   };
   const handleAddBranch = (newBranch: Branch) => {
-    setBranches((prev) => [newBranch, ...prev]);
-    void api.adminUpsert('branches', newBranch).catch(console.error);
+    const merged = mergeBranchCoords(newBranch);
+    setBranches((prev) => [merged, ...prev]);
+    void api.adminUpsert('branches', merged).catch(console.error);
   };
   const handleDeleteBranch = (branchId: string) => {
     setBranches((prev) => prev.filter((b) => b.id !== branchId));

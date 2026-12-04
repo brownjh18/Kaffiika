@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Branch } from '../data/kaffiikaData';
+import { BRANCHES, Branch } from '../data/kaffiikaData';
 
 interface BranchLocatorProps {
   branches: Branch[];
@@ -64,6 +64,24 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
     });
   }, [branches, activeRegion, searchQuery]);
 
+  const branchCoords = useMemo(() => {
+    const m = new Map(BRANCHES.map((b) => [b.id, b]));
+    return m;
+  }, []);
+
+  const branchesKey = useMemo(
+    () =>
+      branches
+        .map((b) => {
+          const f = branchCoords.get(b.id);
+          const lat = typeof b.lat === 'number' ? b.lat : f?.lat;
+          const lng = typeof b.lng === 'number' ? b.lng : f?.lng;
+          return `${b.id}:${lat ?? ''}:${lng ?? ''}:${b.isHeadquarters ? 1 : 0}`;
+        })
+        .join('|'),
+    [branches, branchCoords]
+  );
+
   const focusedBranch =
     branches.find((b) => b.id === focusedBranchId) || branches[0];
 
@@ -114,8 +132,9 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
     layer.clearLayers();
     const bounds: [number, number][] = [];
     branches.forEach((branch) => {
-      const lat = branch.lat;
-      const lng = branch.lng;
+      const fallback = branchCoords.get(branch.id);
+      const lat = typeof branch.lat === 'number' ? branch.lat : fallback?.lat;
+      const lng = typeof branch.lng === 'number' ? branch.lng : fallback?.lng;
       if (typeof lat !== 'number' || typeof lng !== 'number') return;
       bounds.push([lat, lng]);
       const isFocused = branch.id === focusedBranchId;
@@ -155,18 +174,21 @@ export const BranchLocator: React.FC<BranchLocatorProps> = ({
       map.fitBounds(bounds, { padding: [30, 30], maxZoom: 10 });
       didInitialFit.current = true;
     }
-  }, [branches, focusedBranchId, selectedBranchId]);
+  }, [branchesKey, focusedBranchId, selectedBranchId]);
 
   useEffect(() => {
     const map = mapInstance.current;
-    if (!map || !focusedBranch?.lat || !focusedBranch?.lng) return;
+    const fallback = focusedBranch ? branchCoords.get(focusedBranch.id) : undefined;
+    const lat = typeof focusedBranch?.lat === 'number' ? focusedBranch.lat : fallback?.lat;
+    const lng = typeof focusedBranch?.lng === 'number' ? focusedBranch.lng : fallback?.lng;
+    if (!map || typeof lat !== 'number' || typeof lng !== 'number') return;
     if (skipNextFly.current) {
       skipNextFly.current = false;
       return;
     }
     map.invalidateSize();
-    map.setView([focusedBranch.lat, focusedBranch.lng], 15, { animate: false });
-  }, [focusedBranchId, focusedBranch?.lat, focusedBranch?.lng]);
+    map.setView([lat, lng], 15, { animate: false });
+  }, [focusedBranchId, focusedBranch?.lat, focusedBranch?.lng, branchCoords]);
 
   return (
     <section className="py-12 bg-[#F4F7FB] relative">
