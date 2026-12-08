@@ -23,8 +23,13 @@ export async function ensureSeeded() {
   if (!seeded) {
     seeded = (async () => {
       try {
-        const defaultsPath = path.join(__dirname, 'defaults.json');
-        if (fs.existsSync(defaultsPath)) {
+        const candidates = [
+          path.join(__dirname, 'defaults.json'),
+          path.join(process.cwd(), 'server', 'defaults.json'),
+          path.join(process.cwd(), 'defaults.json'),
+        ];
+        const defaultsPath = candidates.find((p) => fs.existsSync(p));
+        if (defaultsPath) {
           const d = JSON.parse(fs.readFileSync(defaultsPath, 'utf8'));
           await seedDefaults({ products: d.PRODUCTS || [], branches: d.BRANCHES || [], blogs: d.BLOG_POSTS || [], team: d.TEAM_MEMBERS || [] });
         } else {
