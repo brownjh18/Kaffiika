@@ -20,8 +20,16 @@ export const pool = new Pool({
 // Keep Supabase client for Storage only
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+// Supabase Realtime is never used by this server. supabase-js builds a RealtimeClient
+// eagerly, and on Node < 22 that throws "native WebSocket not found" as soon as the
+// client is created. Supplying a no-op transport keeps the API working on any Node
+// version without pulling in the `ws` package.
+class UnusedRealtimeTransport {}
+
 export const supabaseStorage = createClient(supabaseUrl || '', supabaseKey || '', {
   auth: { persistSession: false, autoRefreshToken: false },
+  realtime: { transport: UnusedRealtimeTransport },
 });
 
 function nowIso() { return new Date().toISOString(); }
