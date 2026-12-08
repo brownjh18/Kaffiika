@@ -3,7 +3,6 @@ import express from 'express';
 import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { seedDefaults, supabase } from './db.js';
 import { publicRouter } from './routes/public.js';
 import { authRouter } from './routes/auth.js';
@@ -12,7 +11,6 @@ import { ordersRouter } from './routes/orders.js';
 import { uploadsRouter } from './routes/uploads.js';
 import { paymentsRouter } from './routes/payments.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const app = express();
 
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map(s => s.trim()).filter(Boolean) || true, credentials: true }));
@@ -24,9 +22,9 @@ export async function ensureSeeded() {
     seeded = (async () => {
       try {
         const candidates = [
-          path.join(__dirname, 'defaults.json'),
           path.join(process.cwd(), 'server', 'defaults.json'),
           path.join(process.cwd(), 'defaults.json'),
+          path.join(process.cwd(), 'netlify', 'functions', 'server', 'defaults.json'),
         ];
         const defaultsPath = candidates.find((p) => fs.existsSync(p));
         if (defaultsPath) {
@@ -70,7 +68,7 @@ app.use('/api/admin', adminRouter);
 app.use('/api/uploads', uploadsRouter);
 
 // Serve built frontend (single-deployment Node mode)
-const distPath = path.resolve(__dirname, '../dist');
+const distPath = path.resolve(process.cwd(), 'dist');
 if (fs.existsSync(distPath)) {
   app.use(express.static(distPath));
   app.get(/^(?!\/api).*/, (_req, res) => {

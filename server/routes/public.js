@@ -1,18 +1,21 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { supabase } from '../db.js';
 
 export const publicRouter = express.Router();
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 let defaultsCache = null;
 function getDefaults() {
   if (defaultsCache) return defaultsCache;
   try {
-    const p = path.join(__dirname, '..', 'defaults.json');
-    defaultsCache = JSON.parse(fs.readFileSync(p, 'utf8'));
+    const candidates = [
+      path.join(process.cwd(), 'server', 'defaults.json'),
+      path.join(process.cwd(), 'defaults.json'),
+      path.join(process.cwd(), 'netlify', 'functions', 'server', 'defaults.json'),
+    ];
+    const p = candidates.find((candidate) => fs.existsSync(candidate));
+    defaultsCache = p ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
   } catch {
     defaultsCache = {};
   }
