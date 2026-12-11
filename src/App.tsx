@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Phone,
   Mail,
@@ -129,6 +129,7 @@ export function App() {
 
   // Master Store & ERP State - backend is source of truth, static defaults as fallback
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
+  const [productsReady, setProductsReady] = useState(false);
   const [branches, setBranches] = useState<Branch[]>(BRANCHES);
   const [blogs, setBlogs] = useState<BlogPost[]>(BLOG_POSTS);
   const [team, setTeam] = useState<TeamMember[]>(TEAM_MEMBERS);
@@ -138,8 +139,7 @@ export function App() {
     (async () => {
       try {
         const data = await api.bootstrap();
-        if (Array.isArray(data.products) && data.products.length) setProducts(data.products);
-        if (Array.isArray(data.branches) && data.branches.length) {
+        if (Array.isArray(data.products) && data.products.length) setProducts(data.products);        if (Array.isArray(data.branches) && data.branches.length) {
           const byId = new Map(BRANCHES.map((b) => [b.id, b]));
           setBranches(
             data.branches.map((b: Branch) => {
@@ -158,6 +158,8 @@ export function App() {
         if (Array.isArray(data.team)) setTeam(data.team);
       } catch (e) {
         console.warn('Bootstrap API unavailable, using static defaults', e);
+      } finally {
+        setProductsReady(true);
       }
     })();
   }, []);
@@ -284,6 +286,9 @@ export function App() {
       setQuoteItems([]);
       return;
     }
+    // Wait for the live catalog so restored quantities resolve against DB prices,
+    // not the bundled fallback list.
+    if (!productsReady) return;
     try {
       const raw = localStorage.getItem(`kaffiika_quote_${currentUser.id}`);
       const saved: { productId: number; quantity: number }[] = raw ? JSON.parse(raw) : [];
@@ -298,7 +303,45 @@ export function App() {
       setQuoteItems([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id]);
+  }, [currentUser?.id, productsReady]);
+
+  // Keep cart line items pointing at the live catalog. Admin price edits, deleted
+  // products and a mid-session catalog refresh would otherwise leave stale prices
+  // in the quote drawer.
+  useEffect(() => {
+    if (!productsReady) return;
+    setQuoteItems((prev) => {
+      if (!prev.length) return prev;
+      const byId = new Map(products.map((p) => [p.id, p]));
+      let changed = false;
+      const next: QuoteItem[] = [];
+      for (const item of prev) {
+        const live = byId.get(item.product.id);
+        if (!live) { changed = true; continue; }
+        if (live !== item.product) { changed = true; next.push({ product: live, quantity: item.quantity }); }
+        else next.push(item);
+      }
+      return changed ? next : prev;
+    });
+  }, [products, productsReady]);
+
+  // Pull the latest catalog whenever the quote drawer opens, so a long-lived tab
+  // never quotes prices that changed since the page loaded.
+  useEffect(() => {
+    if (!isQuoteDrawerOpen) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const latest = await api.products();
+        if (cancelled || !Array.isArray(latest) || !latest.length) return;
+        setProducts(latest);
+        setProductsReady(true);
+      } catch {
+        // Offline or transient failure: keep the cached catalog.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isQuoteDrawerOpen]);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -416,21 +459,43 @@ export function App() {
     void api.adminDelete('products', String(id)).catch(console.error);
   };
 
+  // Re-pull the catalog after a server-side price/availability rejection.
+  const refreshProductsQuietly = async () => {
+    try {
+      const latest = await api.products();
+      if (Array.isArray(latest) && latest.length) {
+        setProducts(latest);
+        setProductsReady(true);
+      }
+    } catch {
+      // Ignore: the error surfaced to the customer already explains the problem.
+    }
+  };
+
   const handleCreateOrder = async (newOrder: CustomerOrder) => {
     try {
       const saved = await api.createOrder(newOrder);
       setOrders((prev) => [saved, ...prev.filter((o) => o.id !== saved.id)]);
-    } catch (e) {
-      console.error(e);
-      setOrders((prev) => [newOrder, ...prev]);
-      triggerToast('Order saved locally; backend sync failed.');
+      if (saved?.pricingAdjusted) {
+        triggerToast('Prices were updated to the current catalog before saving.');
+      }
+    } catch (e: any) {
+      // Never fabricate a local order: if the server rejected the prices or the
+      // catalog changed, the customer must see it and re-submit.
+      if (e?.status === 409) await refreshProductsQuietly();
+      throw e;
     }
   };
 
   const handlePayWithMobileMoney = async (newOrder: CustomerOrder) => {
-    const res = await api.initiatePesapalPayment(newOrder);
-    if (res?.order) setOrders((prev) => [res.order, ...prev.filter((o) => o.id !== res.order.id)]);
-    return res?.redirectUrl as string | undefined;
+    try {
+      const res = await api.initiatePesapalPayment(newOrder);
+      if (res?.order) setOrders((prev) => [res.order, ...prev.filter((o) => o.id !== res.order.id)]);
+      return res?.redirectUrl as string | undefined;
+    } catch (e: any) {
+      if (e?.status === 409) await refreshProductsQuietly();
+      throw e;
+    }
   };
 
   const handleUpdateOrderStatus = (orderId: string, status: CustomerOrder['status']) => {
@@ -509,9 +574,22 @@ export function App() {
     localStorage.removeItem('kaffiika_team_v1');
   };
 
-  const totalQuoteBags = quoteItems.reduce((sum, i) => sum + i.quantity, 0);
-  const totalQuoteUgx = quoteItems.reduce(
-    (sum, i) => sum + i.quantity * i.product.priceUgx,
+  // Resolve cart line items against the live catalog at render time. This keeps the
+  // drawer, the header badge and the submitted order on current DB prices.
+  const liveQuoteItems = useMemo<QuoteItem[]>(() => {
+    if (!products.length) return quoteItems;
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return quoteItems
+      .map((item) => {
+        const live = byId.get(item.product.id);
+        return live ? { product: live, quantity: item.quantity } : null;
+      })
+      .filter(Boolean) as QuoteItem[];
+  }, [quoteItems, products]);
+
+  const totalQuoteBags = liveQuoteItems.reduce((sum, i) => sum + i.quantity, 0);
+  const totalQuoteUgx = liveQuoteItems.reduce(
+    (sum, i) => sum + i.quantity * (Number(i.product.priceUgx) || 0),
     0
   );
 
@@ -1075,7 +1153,7 @@ export function App() {
       <QuoteDrawer
         isOpen={isQuoteDrawerOpen}
         onClose={() => setIsQuoteDrawerOpen(false)}
-        items={quoteItems}
+        items={liveQuoteItems}
         branches={branches}
         onUpdateQuantity={handleUpdateQuoteQty}
         onRemoveItem={handleRemoveQuoteItem}

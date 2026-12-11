@@ -64,6 +64,7 @@ async function request(path: string, opts: RequestInit = {}) {
 
 export const api = {
   bootstrap: () => request('/api/bootstrap'),
+  products: () => request('/api/products'),
   register: (body: any) => request('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: any) => request('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
   verify: (body: any) => request('/api/auth/verify', { method: 'POST', body: JSON.stringify(body) }),

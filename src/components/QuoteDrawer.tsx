@@ -37,7 +37,7 @@ interface QuoteDrawerProps {
   onClearItems: () => void;
   selectedBranchId: string;
   onSelectBranch: (branchId: string) => void;
-  onCreateOrder: (order: CustomerOrder) => void;
+  onCreateOrder: (order: CustomerOrder) => void | Promise<void>;
   onPayWithMobileMoney?: (order: CustomerOrder) => Promise<string | void>;
   onOpenProfile?: () => void;
   onNavigate?: (page: PageRoute) => void;
@@ -86,11 +86,11 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
 
   const totalBags = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalWeightKg = items.reduce(
-    (sum, item) => sum + item.quantity * item.product.weightKg,
+    (sum, item) => sum + item.quantity * (Number(item.product.weightKg) || 0),
     0
   );
   const totalAmountUgx = items.reduce(
-    (sum, item) => sum + item.quantity * item.product.priceUgx,
+    (sum, item) => sum + item.quantity * (Number(item.product.priceUgx) || 0),
     0
   );
 
@@ -115,7 +115,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
         (item, idx) =>
           `${idx + 1}. ${item.quantity}× ${item.product.name} (${item.product.code}, ${
             item.product.units
-          }) — UGX ${(item.quantity * item.product.priceUgx).toLocaleString()}`
+          }) — UGX ${(item.quantity * (Number(item.product.priceUgx) || 0)).toLocaleString()}`
       ),
       ``,
       `*Total Bags:* ${totalBags} bags (${totalWeightKg.toLocaleString()} kg)`,
@@ -156,7 +156,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
         productCode: i.product.code,
         units: i.product.units,
         quantity: i.quantity,
-        unitPriceUgx: i.product.priceUgx,
+        unitPriceUgx: Number(i.product.priceUgx) || 0,
       })),
       totalBags,
       totalWeightKg,
@@ -180,8 +180,15 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
       return;
     }
 
-    onCreateOrder(newOrder);
-    setSubmittedOrderRef(ref);
+    try {
+      setBusy(true);
+      await onCreateOrder(newOrder);
+      setSubmittedOrderRef(ref);
+    } catch (err: any) {
+      setPayError(err?.message || 'Could not save your order. Please refresh and try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -302,7 +309,10 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
                   </button>
                 </div>
 
-                {items.map(({ product, quantity }) => (
+                {items.map(({ product, quantity }) => {
+                  const unitPrice = Number(product.priceUgx) || 0;
+                  const lineTotal = unitPrice * quantity;
+                  return (
                   <div
                     key={product.id}
                     className="p-3.5 rounded-xl bg-white border border-sky-200 flex items-center justify-between gap-3"
@@ -326,7 +336,12 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
                           {product.name}
                         </h5>
                         <div className="font-mono-tech text-xs font-semibold text-[#065AA7]">
-                          UGX {product.priceUgx.toLocaleString()} / bag
+                          UGX {unitPrice.toLocaleString()} / bag
+                          {quantity > 1 && (
+                            <span className="text-slate-500 font-normal">
+                              {' '}· {quantity} × = UGX {lineTotal.toLocaleString()}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -364,7 +379,8 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Branch Selection */}

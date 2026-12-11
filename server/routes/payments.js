@@ -2,6 +2,7 @@ import express from 'express';
 import { supabase, logAudit } from '../db.js';
 import { requireAuth, getAuthUser, makeId } from '../auth.js';
 import { getPesapalEnvInfo, getPesapalTransactionStatus, isPesapalConfigured, normalizePublicUrl, registerIpn, submitPesapalOrder } from '../pesapal.js';
+import { repriceOrder } from '../pricing.js';
 
 export const paymentsRouter = express.Router();
 
@@ -147,7 +148,7 @@ paymentsRouter.post('/pesapal/initiate', requireAuth, async (req, res, next) => 
     const o = req.body || {};
     if (!Array.isArray(o.items) || o.items.length === 0) return res.status(400).json({ error: 'Order items required' });
     const now = new Date().toISOString();
-    const order = {
+    const { order: priced, changed, missing } = await repriceOrder({
       ...o,
       id: o.id || makeId('ord'),
       userId: req.user.id,
@@ -158,7 +159,14 @@ paymentsRouter.post('/pesapal/initiate', requireAuth, async (req, res, next) => 
       paymentStatus: 'pending',
       paymentProvider: 'pesapal',
       createdAt: o.createdAt || now,
-    };
+    });
+    if (missing.length) {
+      return res.status(409).json({
+        error: 'Some items are no longer available. Please refresh your quote before paying.',
+        unavailableItems: missing,
+      });
+    }
+    const order = { ...priced, pricingAdjusted: changed };
     const { error } = await supabase.from('orders').upsert({
       id: order.id,
       user_id: order.userId,

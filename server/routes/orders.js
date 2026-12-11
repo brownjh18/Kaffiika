@@ -1,6 +1,7 @@
 import express from 'express';
 import { supabase, logAudit } from '../db.js';
 import { requireAuth, makeId } from '../auth.js';
+import { repriceOrder } from '../pricing.js';
 
 function nowIso() { return new Date().toISOString(); }
 
@@ -12,7 +13,7 @@ ordersRouter.post('/', async (req, res, next) => {
     const o = req.body || {};
     if (!Array.isArray(o.items) || o.items.length === 0) return res.status(400).json({ error: 'Order items required' });
     const now = new Date().toISOString();
-    const order = {
+    const { order: priced, changed, missing } = await repriceOrder({
       ...o,
       id: o.id || makeId('ord'),
       userId: req.user.id,
@@ -20,7 +21,14 @@ ordersRouter.post('/', async (req, res, next) => {
       customerName: o.customerName || req.user.name,
       status: 'Pending',
       createdAt: o.createdAt || now,
-    };
+    });
+    if (missing.length) {
+      return res.status(409).json({
+        error: 'Some items are no longer available. Please refresh your quote.',
+        unavailableItems: missing,
+      });
+    }
+    const order = { ...priced, pricingAdjusted: changed };
     const { error } = await supabase.from('orders').upsert({
       id: order.id,
       user_id: order.userId,
@@ -32,7 +40,7 @@ ordersRouter.post('/', async (req, res, next) => {
       updated_at: now,
     });
     if (error) throw error;
-    await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.create', entityType: 'order', entityId: order.id, details: { totalAmountUgx: order.totalAmountUgx, items: order.items?.length }, ip: req.ip });
+    await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.create', entityType: 'order', entityId: order.id, details: { totalAmountUgx: order.totalAmountUgx, pricingAdjusted: changed, items: order.items?.length }, ip: req.ip });
     res.status(201).json(order);
   } catch (e) { next(e); }
 });
