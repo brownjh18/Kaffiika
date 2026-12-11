@@ -1,7 +1,7 @@
 import express from 'express';
 import { supabase, logAudit } from '../db.js';
 import { requireAuth, getAuthUser, makeId } from '../auth.js';
-import { getPesapalEnvInfo, getPesapalTransactionStatus, isPesapalConfigured, normalizePublicUrl, registerIpn, submitPesapalOrder } from '../pesapal.js';
+import { getPesapalEnvInfo, getPesapalTransactionStatus, isInvalidIpnError, isPesapalConfigured, normalizePublicUrl, registerIpn, submitPesapalOrder } from '../pesapal.js';
 import { repriceOrder } from '../pricing.js';
 
 export const paymentsRouter = express.Router();
@@ -16,9 +16,26 @@ function frontendBase(req) {
 
 function pesapalCredentialHint(message) {
   const m = String(message || '');
+  // IPN problems are configuration issues, not bad keys — never mislabel them.
+  if (/ipn/i.test(m)) return null;
   if (!/consumer|credential|invalid|unauthor|forbidden|token|401|403/i.test(m)) return null;
   const info = getPesapalEnvInfo();
   return `Pesapal rejected the API credentials for the ${info.env} environment (${info.host}). Use the ${info.env} consumer key and secret — sandbox and live keys are not interchangeable.`;
+}
+
+// A PESAPAL_IPN_ID pinned for the wrong environment is rejected by Pesapal with
+// "InvalidIpnId", which would otherwise break every checkout. Register a fresh IPN
+// for this environment and retry once.
+async function submitOrderWithIpn({ order, callbackUrl, ipnUrl }) {
+  let ipnId = await registerIpn(ipnUrl);
+  try {
+    return await submitPesapalOrder({ order, callbackUrl, ipnId });
+  } catch (e) {
+    if (!isInvalidIpnError(e?.message)) throw e;
+    console.warn('[pesapal] PESAPAL_IPN_ID is not valid for this environment; registering a fresh IPN');
+    const freshId = await registerIpn(ipnUrl, { force: true });
+    return submitPesapalOrder({ order, callbackUrl, ipnId: freshId });
+  }
 }
 
 async function updateOrderPayment(orderId, patch, actor = {}) {
@@ -183,8 +200,7 @@ paymentsRouter.post('/pesapal/initiate', requireAuth, async (req, res, next) => 
     const base = frontendBase(req);
     const ipnUrl = `${base}/api/payments/pesapal/ipn`;
     const callbackUrl = `${base}/api/payments/pesapal/callback`;
-    const ipnId = await registerIpn(ipnUrl);
-    const submit = await submitPesapalOrder({ order, callbackUrl, ipnId });
+    const submit = await submitOrderWithIpn({ order, callbackUrl, ipnUrl });
     const redirectUrl = submit.redirect_url;
     const orderTrackingId = submit.order_tracking_id;
     if (!redirectUrl || !orderTrackingId) {
@@ -220,8 +236,7 @@ paymentsRouter.post('/pesapal/initiate-delivery-fee', requireAuth, async (req, r
     const base = frontendBase(req);
     const ipnUrl = `${base}/api/payments/pesapal/ipn`;
     const callbackUrl = `${base}/api/payments/pesapal/callback`;
-    const ipnId = await registerIpn(ipnUrl);
-    const submit = await submitPesapalOrder({
+    const submit = await submitOrderWithIpn({
       order: {
         id: merchantRef,
         reference: `${order.reference || order.id}-DELIVERY`,
@@ -232,7 +247,7 @@ paymentsRouter.post('/pesapal/initiate-delivery-fee', requireAuth, async (req, r
         branchName: order.branchName,
       },
       callbackUrl,
-      ipnId,
+      ipnUrl,
     });
     const redirectUrl = submit.redirect_url;
     const orderTrackingId = submit.order_tracking_id;

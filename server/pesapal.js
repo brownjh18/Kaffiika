@@ -69,8 +69,8 @@ export function normalizePublicUrl(url) {
     .replace(/\/+$/, '');
 }
 
-export async function registerIpn(ipnUrl) {
-  if (cachedIpnId) return cachedIpnId;
+export async function registerIpn(ipnUrl, { force = false } = {}) {
+  if (cachedIpnId && !force) return cachedIpnId;
   const token = await getPesapalToken();
   const data = await pesapalFetch('/URLSetup/RegisterIPN', {
     method: 'POST',
@@ -79,6 +79,13 @@ export async function registerIpn(ipnUrl) {
   });
   cachedIpnId = data.ipn_id;
   return cachedIpnId;
+}
+
+// Pesapal rejects an IPN ID that was registered in the other environment
+// ("InvalidIpnId"). Detect that so the caller can recover instead of failing checkout.
+export function isInvalidIpnError(message) {
+  const m = String(message || '');
+  return /InvalidIpnId|IPN ID is invalid|invalid.*ipn/i.test(m);
 }
 
 function pesapalSafe(value, fallback = '') {

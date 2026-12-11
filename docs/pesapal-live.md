@@ -103,6 +103,7 @@ Netlify stops registering a fresh IPN on each cold start.
 | `401` / `403` on checkout | Keys and host disagree | Use the live pair with `pay.pesapal.com` |
 | `TEST MOBILE PAYMENT LIMIT EXCEEDED` | Sandbox cap of UGX 30,000 | Test under 30,000 or switch to live |
 | Order stays pending after payment | IPN URL wrong or stale ID pinned | Check `ipnMatch`; clear `PESAPAL_IPN_ID` |
+| "The specified IPN ID is invalid" at checkout | `PESAPAL_IPN_ID` was registered in the other environment | Use the ID registered for this environment, or delete it (a fresh one is auto-registered) |
 | Payment prompt arrives, money deducted, order pending | IPN never reached the site | Confirm `/api/payments/pesapal/ipn` responds 400 (not 404) |
 
 Manual check that the IPN route is reachable:
