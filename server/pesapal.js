@@ -25,7 +25,7 @@ function ensureConfigured() {
   if (!KEY || !SECRET) throw new Error('Pesapal is not configured. Set PESAPAL_CONSUMER_KEY and PESAPAL_CONSUMER_SECRET.');
 }
 
-async function pesapalFetch(path, { method = 'GET', token, body } = {}) {
+async function pesapalFetch(path, { method = 'GET', token, body, raw = false } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers: {
@@ -38,6 +38,7 @@ async function pesapalFetch(path, { method = 'GET', token, body } = {}) {
   const text = await res.text();
   let data;
   try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+  if (raw) return { ok: res.ok, status: res.status, data };
   if (!res.ok) {
     const msg = data?.error?.message || data?.message || data?.error || `Pesapal request failed (${res.status})`;
     throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
@@ -114,7 +115,43 @@ export async function submitPesapalOrder({ order, callbackUrl, ipnId }) {
 
 export async function getPesapalTransactionStatus(orderTrackingId) {
   const token = await getPesapalToken();
-  return pesapalFetch(`/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(orderTrackingId)}`, { method: 'GET', token });
+  const { ok, status: httpStatus, data } = await pesapalFetch(
+    `/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(orderTrackingId)}`,
+    { method: 'GET', token, raw: true }
+  );
+
+  // Pesapal answers "200 + error.payment_details_not_found / Pending Payment" while a
+  // transaction is still in flight. That is a status, not a failure: treat it as pending
+  // so the IPN/callback returns 200 instead of a 500 (which makes Pesapal retry forever).
+  const errorCode = String(data?.error?.code || '');
+  const errorMessage = String(data?.error?.message || errorCode).toLowerCase();
+  const isPending = errorCode === 'payment_details_not_found' || errorMessage.includes('pending');
+
+  if (isPending) {
+    return {
+      ...(data?.order_tracking_id ? data : {}),
+      payment_status_description: 'PENDING',
+      message: data?.error?.message || 'Pending Payment',
+      pending: true,
+    };
+  }
+
+  if (data?.payment_status_description) {
+    return {
+      ...data,
+      payment_status_description: String(data.payment_status_description).toUpperCase(),
+    };
+  }
+
+  if (!ok) {
+    const msg = data?.error?.message || data?.message || `Pesapal request failed (${httpStatus})`;
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
+  if (data?.error && (data.error.message || data.error.code)) {
+    const msg = data.error.message || data.error.code;
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
+  return data;
 }
 
 export function isPesapalConfigured() {

@@ -110,7 +110,15 @@ paymentsRouter.get('/pesapal/ipn', async (req, res) => {
     const merchantReference = String(req.query.OrderMerchantReference || req.query.orderMerchantReference || '');
     if (!orderTrackingId || !merchantReference) return res.status(400).json({ status: 'error', message: 'Missing OrderTrackingId or OrderMerchantReference' });
     const result = await verifyAndUpdate(orderTrackingId, merchantReference, { role: 'system' });
-    return res.json({ orderNotificationType: req.query.OrderNotificationType, orderTrackingId, orderMerchantReference: merchantReference, status: result.completed ? 200 : 500 });
+    // Pesapal expects a 200 acknowledgement from the IPN listener; the payment state is
+    // reported separately. Returning 500 made Pesapal retry (and risk disabling the IPN).
+    return res.json({
+      orderNotificationType: req.query.OrderNotificationType,
+      orderTrackingId,
+      orderMerchantReference: merchantReference,
+      status: 200,
+      paymentStatus: result.completed ? 'completed' : result.failed ? 'failed' : 'pending',
+    });
   } catch (e) {
     console.error('Pesapal IPN error', e);
     return res.status(500).json({ status: 'error' });
