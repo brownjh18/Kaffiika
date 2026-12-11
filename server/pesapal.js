@@ -1,6 +1,21 @@
-const BASE = (process.env.PESAPAL_BASE_URL || (process.env.PESAPAL_ENV === 'live' ? 'https://pay.pesapal.com/v3/api' : 'https://cybqa.pesapal.com/pesapalv3/api')).replace(/\/$/, '');
+const ENV = process.env.PESAPAL_ENV === 'live' ? 'live' : 'sandbox';
+const BASE = (process.env.PESAPAL_BASE_URL || (ENV === 'live' ? 'https://pay.pesapal.com/v3/api' : 'https://cybqa.pesapal.com/pesapalv3/api')).replace(/\/$/, '');
 const KEY = process.env.PESAPAL_CONSUMER_KEY || '';
 const SECRET = process.env.PESAPAL_CONSUMER_SECRET || '';
+const IS_SANDBOX_HOST = BASE.includes('cybqa.pesapal.com');
+
+// Catch the most common live-deployment mistake early: live mode pointed at the
+// sandbox host, or sandbox mode pointed at the live host. Either way the keys and
+// the API host disagree, and Pesapal answers with a 401/403 rather than a clear hint.
+if (KEY && SECRET) {
+  if (ENV === 'live' && IS_SANDBOX_HOST) {
+    console.warn('[pesapal] PESAPAL_ENV=live but PESAPAL_BASE_URL points at the sandbox host (cybqa). Payments will fail.');
+  } else if (ENV !== 'live' && !IS_SANDBOX_HOST) {
+    console.warn('[pesapal] PESAPAL_ENV is not "live" but the base URL points at the live host (pay.pesapal.com). Payments will fail.');
+  }
+} else if (KEY || SECRET) {
+  console.warn('[pesapal] Only one of PESAPAL_CONSUMER_KEY / PESAPAL_CONSUMER_SECRET is set. Both are required.');
+}
 
 let cachedToken = null;
 let tokenExp = 0;
@@ -94,4 +109,26 @@ export async function getPesapalTransactionStatus(orderTrackingId) {
 
 export function isPesapalConfigured() {
   return !!(KEY && SECRET);
+}
+
+// Safe to expose: no key material, only which environment/host is configured.
+export function getPesapalEnvInfo() {
+  let host = BASE;
+  try { host = new URL(BASE).host; } catch { /* keep raw base */ }
+  return {
+    env: ENV,
+    live: ENV === 'live',
+    baseUrl: BASE,
+    host,
+    configured: !!(KEY && SECRET),
+    ipnIdPinned: !!process.env.PESAPAL_IPN_ID,
+    configMismatch: !!(KEY && SECRET) && ((ENV === 'live' && IS_SANDBOX_HOST) || (ENV !== 'live' && !IS_SANDBOX_HOST)),
+  };
+}
+
+// Returns the IPNs registered for this Pesapal account (current environment only).
+export async function listRegisteredIpns() {
+  const token = await getPesapalToken();
+  const data = await pesapalFetch('/URLSetup/GetIpnList', { method: 'GET', token });
+  return Array.isArray(data) ? data : [];
 }

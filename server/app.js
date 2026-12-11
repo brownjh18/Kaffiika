@@ -10,6 +10,7 @@ import { adminRouter } from './routes/admin.js';
 import { ordersRouter } from './routes/orders.js';
 import { uploadsRouter } from './routes/uploads.js';
 import { paymentsRouter } from './routes/payments.js';
+import { getPesapalEnvInfo } from './pesapal.js';
 
 export const app = express();
 
@@ -49,6 +50,8 @@ app.get('/api/health', (_req, res) => {
     supabaseUrl: process.env.SUPABASE_URL || null,
     hasKey: !!key,
     keyType: key.startsWith('sb_secret_') ? 'secret' : key.startsWith('sb_publishable_') ? 'publishable' : key ? 'other' : 'missing',
+    pesapal: getPesapalEnvInfo(),
+    frontendUrl: (process.env.FRONTEND_URL || '').replace(/\/$/, '') || null,
   });
 });
 

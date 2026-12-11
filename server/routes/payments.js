@@ -1,7 +1,7 @@
 import express from 'express';
 import { supabase, logAudit } from '../db.js';
 import { requireAuth, getAuthUser, makeId } from '../auth.js';
-import { getPesapalTransactionStatus, isPesapalConfigured, registerIpn, submitPesapalOrder } from '../pesapal.js';
+import { getPesapalEnvInfo, getPesapalTransactionStatus, isPesapalConfigured, registerIpn, submitPesapalOrder } from '../pesapal.js';
 
 export const paymentsRouter = express.Router();
 
@@ -11,6 +11,13 @@ function frontendBase(req) {
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
   const host = req.headers['x-forwarded-host'] || req.headers.host;
   return host ? `${proto}://${host}` : '/';
+}
+
+function pesapalCredentialHint(message) {
+  const m = String(message || '');
+  if (!/consumer|credential|invalid|unauthor|forbidden|token|401|403/i.test(m)) return null;
+  const info = getPesapalEnvInfo();
+  return `Pesapal rejected the API credentials for the ${info.env} environment (${info.host}). Use the ${info.env} consumer key and secret — sandbox and live keys are not interchangeable.`;
 }
 
 async function updateOrderPayment(orderId, patch, actor = {}) {
@@ -171,7 +178,11 @@ paymentsRouter.post('/pesapal/initiate', requireAuth, async (req, res, next) => 
 
     await updateOrderPayment(order.id, { pesapalOrderTrackingId: orderTrackingId, pesapalMerchantReference: order.id, paymentStatus: 'pending', paymentMethod: 'pesapal', paymentProvider: 'pesapal' });
     res.json({ orderId: order.id, orderTrackingId, redirectUrl, order: { ...order, pesapalOrderTrackingId: orderTrackingId, pesapalMerchantReference: order.id } });
-  } catch (e) { next(e); }
+  } catch (e) {
+    const hint = pesapalCredentialHint(e?.message);
+    if (hint) return res.status(502).json({ error: hint, detail: e?.message });
+    next(e);
+  }
 });
 
 paymentsRouter.post('/pesapal/initiate-delivery-fee', requireAuth, async (req, res, next) => {
@@ -222,7 +233,11 @@ paymentsRouter.post('/pesapal/initiate-delivery-fee', requireAuth, async (req, r
     }, { userId: req.user.id, email: req.user.email, role: req.user.role, ip: req.ip, action: 'order.delivery_fee.pending', details: { amount: fee, orderTrackingId } });
 
     res.json({ orderId: order.id, orderTrackingId, redirectUrl, order: updated });
-  } catch (e) { next(e); }
+  } catch (e) {
+    const hint = pesapalCredentialHint(e?.message);
+    if (hint) return res.status(502).json({ error: hint, detail: e?.message });
+    next(e);
+  }
 });
 
 paymentsRouter.get('/pesapal/status/:orderId', requireAuth, async (req, res, next) => {
@@ -244,5 +259,9 @@ paymentsRouter.get('/pesapal/status/:orderId', requireAuth, async (req, res, nex
     }
 
     res.json({ order, paymentStatus: order.paymentStatus || 'unpaid', deliveryFeeStatus: order.deliveryFeeStatus || 'unpaid' });
-  } catch (e) { next(e); }
+  } catch (e) {
+    const hint = pesapalCredentialHint(e?.message);
+    if (hint) return res.status(502).json({ error: hint, detail: e?.message });
+    next(e);
+  }
 });

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { supabase, logAudit } from '../db.js';
 import { requireAdmin, requireSuperAdmin, isSuperAdmin, publicUser, hashPassword, signToken } from '../auth.js';
 import { safeSendOrderUpdateEmail } from '../email.js';
+import { getPesapalEnvInfo, listRegisteredIpns } from '../pesapal.js';
 
 export const adminRouter = express.Router();
 
@@ -40,6 +41,40 @@ adminRouter.use(requireAdmin);
 
 adminRouter.get('/me', async (req, res) => {
   res.json({ ...publicUser(req.user), isSuperAdmin: isSuperAdmin(req.user) });
+});
+
+// Payments diagnostics: confirms environment/host, credential acceptance and IPN registration.
+// Never returns the consumer key or secret.
+adminRouter.get('/payments/pesapal', async (_req, res) => {
+  const info = getPesapalEnvInfo();
+  const frontend = (process.env.FRONTEND_URL || '').replace(/\/$/, '');
+  const expectedIpnUrl = frontend ? `${frontend}/api/payments/pesapal/ipn` : null;
+  const result = {
+    ...info,
+    expectedIpnUrl,
+    tokenOk: false,
+    ipns: [],
+    ipnMatch: null,
+    error: null,
+  };
+
+  if (!info.configured) {
+    result.error = 'PESAPAL_CONSUMER_KEY / PESAPAL_CONSUMER_SECRET are not set';
+    return res.json(result);
+  }
+
+  try {
+    result.ipns = await listRegisteredIpns();
+    result.tokenOk = true;
+    if (expectedIpnUrl) {
+      result.ipnMatch = result.ipns.some(
+        (ipn) => String(ipn.url || '').replace(/\/$/, '') === expectedIpnUrl
+      );
+    }
+  } catch (e) {
+    result.error = e?.message || 'Pesapal request failed';
+  }
+  res.json(result);
 });
 
 // Users
