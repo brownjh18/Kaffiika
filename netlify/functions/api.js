@@ -11,6 +11,10 @@ function normalizeEvent(event) {
   let path = event.path || '/';
   const fnPrefix = '/.netlify/functions/api';
 
+  // Collapse duplicated slashes ("//api/payments/..." -> "/api/payments/...").
+  // A malformed IPN URL registered with a doubled slash otherwise misses every route.
+  path = path.replace(/\/{2,}/g, '/');
+
   if (path.startsWith(fnPrefix)) {
     path = path.slice(fnPrefix.length) || '/';
   }

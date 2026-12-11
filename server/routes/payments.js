@@ -1,12 +1,12 @@
 import express from 'express';
 import { supabase, logAudit } from '../db.js';
 import { requireAuth, getAuthUser, makeId } from '../auth.js';
-import { getPesapalEnvInfo, getPesapalTransactionStatus, isPesapalConfigured, registerIpn, submitPesapalOrder } from '../pesapal.js';
+import { getPesapalEnvInfo, getPesapalTransactionStatus, isPesapalConfigured, normalizePublicUrl, registerIpn, submitPesapalOrder } from '../pesapal.js';
 
 export const paymentsRouter = express.Router();
 
 function frontendBase(req) {
-  const env = (process.env.FRONTEND_URL || process.env.CORS_ORIGIN?.split(',')[0]?.trim() || '').replace(/\/$/, '');
+  const env = normalizePublicUrl(process.env.FRONTEND_URL || process.env.CORS_ORIGIN?.split(',')[0]?.trim() || '');
   if (env) return env;
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
   const host = req.headers['x-forwarded-host'] || req.headers.host;

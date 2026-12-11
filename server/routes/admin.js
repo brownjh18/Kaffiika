@@ -3,7 +3,15 @@ import bcrypt from 'bcryptjs';
 import { supabase, logAudit } from '../db.js';
 import { requireAdmin, requireSuperAdmin, isSuperAdmin, publicUser, hashPassword, signToken } from '../auth.js';
 import { safeSendOrderUpdateEmail } from '../email.js';
-import { getPesapalEnvInfo, listRegisteredIpns } from '../pesapal.js';
+import { getPesapalEnvInfo, listRegisteredIpns, normalizePublicUrl } from '../pesapal.js';
+
+// True when the URL's path contains a duplicated slash ("host//path"), which breaks
+// Netlify's /api/* rewrite and every Express route match.
+function hasDoubleSlashPath(url) {
+  const s = String(url || '');
+  const rest = s.includes('://') ? s.slice(s.indexOf('://') + 3) : s;
+  return rest.includes('//');
+}
 
 export const adminRouter = express.Router();
 
@@ -47,7 +55,7 @@ adminRouter.get('/me', async (req, res) => {
 // Never returns the consumer key or secret.
 adminRouter.get('/payments/pesapal', async (_req, res) => {
   const info = getPesapalEnvInfo();
-  const frontend = (process.env.FRONTEND_URL || '').replace(/\/$/, '');
+  const frontend = normalizePublicUrl(process.env.FRONTEND_URL || '');
   const expectedIpnUrl = frontend ? `${frontend}/api/payments/pesapal/ipn` : null;
   const result = {
     ...info,
@@ -55,6 +63,9 @@ adminRouter.get('/payments/pesapal', async (_req, res) => {
     tokenOk: false,
     ipns: [],
     ipnMatch: null,
+    pinnedIpn: null,
+    pinnedIpnMatchesExpected: null,
+    malformedIpns: [],
     error: null,
   };
 
@@ -68,8 +79,18 @@ adminRouter.get('/payments/pesapal', async (_req, res) => {
     result.tokenOk = true;
     if (expectedIpnUrl) {
       result.ipnMatch = result.ipns.some(
-        (ipn) => String(ipn.url || '').replace(/\/$/, '') === expectedIpnUrl
+        (ipn) => normalizePublicUrl(ipn.url) === expectedIpnUrl
       );
+      // IPNs registered with a doubled slash (e.g. "site.app//api/...") never reach the
+      // /api/* rewrite, so payments complete but orders stay pending.
+      result.malformedIpns = result.ipns
+        .filter((ipn) => hasDoubleSlashPath(ipn.url))
+        .map((ipn) => ({ ipn_id: ipn.ipn_id, url: ipn.url }));
+      if (info.pinnedIpnId) {
+        result.pinnedIpn = result.ipns.find((ipn) => ipn.ipn_id === info.pinnedIpnId) || null;
+        result.pinnedIpnMatchesExpected = !!result.pinnedIpn
+          && normalizePublicUrl(result.pinnedIpn.url) === expectedIpnUrl;
+      }
     }
   } catch (e) {
     result.error = e?.message || 'Pesapal request failed';

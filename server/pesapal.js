@@ -58,13 +58,23 @@ export async function getPesapalToken() {
   return cachedToken;
 }
 
+// Collapses duplicated slashes in the path (e.g. "site.app//api/x" -> "site.app/api/x")
+// while leaving the scheme separator alone. A double slash in the registered IPN URL
+// makes the callback miss the /api/* rewrite, so the payment lands but the order never updates.
+export function normalizePublicUrl(url) {
+  return String(url || '')
+    .trim()
+    .replace(/\/{2,}/g, (match, offset, full) => (offset === 0 || full[offset - 1] === ':' ? match : '/'))
+    .replace(/\/+$/, '');
+}
+
 export async function registerIpn(ipnUrl) {
   if (cachedIpnId) return cachedIpnId;
   const token = await getPesapalToken();
   const data = await pesapalFetch('/URLSetup/RegisterIPN', {
     method: 'POST',
     token,
-    body: { url: ipnUrl, ipn_notification_type: 'GET' },
+    body: { url: normalizePublicUrl(ipnUrl), ipn_notification_type: 'GET' },
   });
   cachedIpnId = data.ipn_id;
   return cachedIpnId;
@@ -122,6 +132,7 @@ export function getPesapalEnvInfo() {
     host,
     configured: !!(KEY && SECRET),
     ipnIdPinned: !!process.env.PESAPAL_IPN_ID,
+    pinnedIpnId: process.env.PESAPAL_IPN_ID || null,
     configMismatch: !!(KEY && SECRET) && ((ENV === 'live' && IS_SANDBOX_HOST) || (ENV !== 'live' && !IS_SANDBOX_HOST)),
   };
 }
