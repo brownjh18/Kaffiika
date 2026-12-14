@@ -61,5 +61,8 @@ the Grower/Finisher pellets and KBPF Galdus under Broilers.
 - **22 older products are not on the sheet and were left as they were** — including
   KBC10, KPLC20, Romelko, KPSC 20/22, Koudatox Afla, UZIMA, SOYA and the C-series fish
   feeds. Several overlap the new AQUA range at old prices.
-- **`KPC 10/7,5/5` (id 48) is UGX 1,000 in the database** while the bundled catalog says
-  176,000. It looks like an accidental admin edit and should be corrected or hidden.
+- **`KPC 10/7,5/5` (id 48) was UGX 1,000 in the database** while the bundled catalog says
+  176,000. That looked like an accidental admin edit, and at UGX 1,000 a 50 kg bag would
+  have sold for UGX 20/kg, so the row was restored to UGX 176,000 on 14 December 2026.
+  It is not on this sheet; the price is the catalog's last known value and should be
+  confirmed with Kaffiika at the next list update.
