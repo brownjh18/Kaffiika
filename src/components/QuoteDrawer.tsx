@@ -60,7 +60,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
   onOpenProfile,
   onNavigate,
   currentUser,
-  productCount = 51,
+  productCount = 29,
 }) => {
   const [farmerName, setFarmerName] = useState('');
   const [farmerPhone, setFarmerPhone] = useState('');

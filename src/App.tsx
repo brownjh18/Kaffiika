@@ -64,7 +64,7 @@ const NAV_GROUPS: NavGroup[] = [
     { route: '/branches', label: 'Branches' },
   ]},
   { id: 'products', label: 'Products', items: [
-    { route: '/products', label: 'Our Products', badge: '51' },
+    { route: '/products', label: 'Our Products', badge: '29' },
     { route: '/calculator', label: 'Ration Calculator' },
   ]},
   { id: 'resources', label: 'Resources', items: [
@@ -861,7 +861,7 @@ export function App() {
         )}
 
         {currentPage === '/about' && (
-          <AboutPage team={team} onNavigate={handleNavigate} />
+          <AboutPage team={team} onNavigate={handleNavigate} productCount={products.length} />
         )}
 
         {currentPage === '/products' && (
