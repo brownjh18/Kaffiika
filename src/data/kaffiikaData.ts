@@ -1,3 +1,5 @@
+import { withPriceList } from './priceList2026';
+
 export type FeedCategory =
   | 'All'
   | 'Chicks'
@@ -28,6 +30,8 @@ export interface Product {
   id: number;
   name: string;
   code: string;
+  /** Supplier article number from the official price list, when one is printed. */
+  articleNo?: string;
   category: Exclude<FeedCategory, 'All'>;
   units: string;
   weightKg: number;
@@ -298,7 +302,7 @@ export const COMPANY_INFO = {
 };
 
 // Exact product images mapped from https://kaffiikafeeds.com/
-export const PRODUCTS: Product[] = [
+const BASE_PRODUCTS: Product[] = [
   // ==================== CHICKS ====================
   {
     id: 1,
@@ -1438,6 +1442,9 @@ export const PRODUCTS: Product[] = [
     stockBags: 155,
   },
 ];
+
+// Official Kaffiika price list effective 14 December 2026. See priceList2026.json.
+export const PRODUCTS: Product[] = withPriceList(BASE_PRODUCTS);
 
 export const BRANCHES: Branch[] = [
   {

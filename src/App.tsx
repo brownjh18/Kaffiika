@@ -64,7 +64,7 @@ const NAV_GROUPS: NavGroup[] = [
     { route: '/branches', label: 'Branches' },
   ]},
   { id: 'products', label: 'Products', items: [
-    { route: '/products', label: 'Our Products', badge: '46' },
+    { route: '/products', label: 'Our Products', badge: '51' },
     { route: '/calculator', label: 'Ration Calculator' },
   ]},
   { id: 'resources', label: 'Resources', items: [
@@ -587,6 +587,10 @@ export function App() {
       .filter(Boolean) as QuoteItem[];
   }, [quoteItems, products]);
 
+  // Products nav badge tracks the live catalog instead of a hard-coded count.
+  const navBadge = (item: NavItem) =>
+    item.route === '/products' ? String(products.length) : item.badge;
+
   const totalQuoteBags = liveQuoteItems.reduce((sum, i) => sum + i.quantity, 0);
   const totalQuoteUgx = liveQuoteItems.reduce(
     (sum, i) => sum + i.quantity * (Number(i.product.priceUgx) || 0),
@@ -704,7 +708,7 @@ export function App() {
                           <a key={item.route} href={item.route} onClick={(e) => { e.preventDefault(); setOpenDesktopNav(null); handleNavigate(item.route); }}
                             className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold ${active ? 'bg-[#E6EFF8] text-[#065AA7]' : 'text-[#0A1E3C] hover:bg-[#F4F7FB]'}`}>
                             <span>{item.label}</span>
-                            {item.badge && <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded-full bg-[#E6EFF8] text-[#065AA7]">{item.badge}</span>}
+                            {navBadge(item) && <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded-full bg-[#E6EFF8] text-[#065AA7]">{navBadge(item)}</span>}
                           </a>
                         );
                       })}
@@ -811,7 +815,7 @@ export function App() {
                             <a key={item.route} href={item.route} onClick={(e) => { e.preventDefault(); handleNavigate(item.route); }}
                               className={`flex items-center justify-between py-2.5 px-3.5 rounded-xl font-bold text-sm ${active ? 'bg-[#065AA7] text-white' : 'text-[#0A1E3C] hover:bg-[#E6EFF8]'}`}>
                               <span>{item.label}</span>
-                              {item.badge && <span className={`font-mono-tech text-[10px] px-1.5 py-0.5 rounded-full ${active ? 'bg-[#F59E0B] text-[#061A36]' : 'bg-[#E6EFF8] text-[#065AA7]'}`}>{item.badge}</span>}
+                              {navBadge(item) && <span className={`font-mono-tech text-[10px] px-1.5 py-0.5 rounded-full ${active ? 'bg-[#F59E0B] text-[#061A36]' : 'bg-[#E6EFF8] text-[#065AA7]'}`}>{navBadge(item)}</span>}
                             </a>
                           );
                         })}
@@ -1165,6 +1169,7 @@ export function App() {
         onOpenProfile={() => setIsProfileModalOpen(true)}
         onNavigate={handleNavigate}
         currentUser={currentUser}
+        productCount={products.length}
       />
 
       <AuthModal

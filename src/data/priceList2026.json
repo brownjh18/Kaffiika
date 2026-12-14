@@ -1,0 +1,559 @@
+{
+  "effective": "2026-12-14",
+  "currency": "UGX",
+  "coverage": "Kampala to Jinja (Eastern Region) and Kampala to Masaka",
+  "source": "Kaffiika Animal Feeds complete price list, 14 December 2026",
+  "items": [
+    {
+      "productId": 33,
+      "group": "AQUA (Fish Feeds)",
+      "code": "960860",
+      "articleNo": "960860",
+      "name": "KTFP Powder 47",
+      "category": "Fish",
+      "units": "10kg bag",
+      "weightKg": 10,
+      "priceUgx": 84000,
+      "pricePerKgUgx": 8400,
+      "overrides": {
+        "feedType": "Extruded Fish Feed",
+        "brand": "Koudijs",
+        "summary": "Micronised 47% crude-protein fry powder for tilapia and catfish hatchlings, sized for first feeding in hatcheries and nursery ponds.",
+        "targetStage": "Tilapia & Catfish Fry (First Feeding to ~0.5 g)",
+        "keySpec": "47% Crude Protein • Micronised Fry Powder • 10kg",
+        "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+        "benefits": [
+          "Fine, water-stable particles reduce nutrient leaching and feed waste",
+          "Supports high survival and uniform growth in the hatchery",
+          "Fortified with essential amino acids, vitamins and minerals for early development"
+        ],
+        "imageUrl": "/kaffiika-media/public/uploads/images/tilapia.jpg"
+      }
+    },
+    {
+      "productId": 19,
+      "group": "AQUA (Fish Feeds)",
+      "code": "960861",
+      "articleNo": "960861",
+      "name": "KTFRYF CR.1 (0.5–0.8 mm) 47",
+      "category": "Fish",
+      "units": "10kg bag",
+      "weightKg": 10,
+      "priceUgx": 84000,
+      "pricePerKgUgx": 8400,
+      "overrides": {
+        "feedType": "Extruded Fish Feed",
+        "brand": "Koudijs",
+        "summary": "47% crude-protein crumble starter for fry between 0.5 and 0.8 mm, bridging first feeding and 1 mm fingerling feed.",
+        "targetStage": "Tilapia & Catfish Fry (0.5 – 0.8 mm)",
+        "keySpec": "47% Crude Protein • 0.5–0.8 mm Crumble • 10kg",
+        "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+        "benefits": [
+          "Particle size matched to small fry mouths for minimal waste",
+          "High protein density for rapid early body-weight gain",
+          "Consistent floating behaviour makes feeding responsive easy to judge"
+        ],
+        "imageUrl": "/kaffiika-media/public/uploads/images/tilapia.jpg"
+      }
+    },
+    {
+      "productId": 46,
+      "group": "AQUA (Fish Feeds)",
+      "code": "960862",
+      "articleNo": "960862",
+      "name": "KTFRYF CR.2 (0.8–1.2 mm) 47",
+      "category": "Fish",
+      "units": "10kg bag",
+      "weightKg": 10,
+      "priceUgx": 84000,
+      "pricePerKgUgx": 8400,
+      "overrides": {
+        "feedType": "Extruded Fish Feed",
+        "brand": "Koudijs",
+        "summary": "47% crude-protein crumble for fry of 0.8–1.2 mm, carrying high-protein nutrition through to fingerling size.",
+        "targetStage": "Tilapia & Catfish Fry (0.8 – 1.2 mm)",
+        "keySpec": "47% Crude Protein • 0.8–1.2 mm Crumble • 10kg",
+        "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+        "benefits": [
+          "Smooth transition from first feed to 1 mm fingerling pellets",
+          "Water-stable crumble keeps ponds and tanks cleaner",
+          "Balanced amino acid profile for uniform fry grading"
+        ],
+        "imageUrl": "/kaffiika-media/public/uploads/images/tilapia.jpg"
+      }
+    },
+    {
+      "productId": 36,
+      "group": "AQUA (Fish Feeds)",
+      "code": "960863",
+      "articleNo": "960863",
+      "name": "KTFINGERLING (1.0 mm) 42",
+      "category": "Fish",
+      "units": "10kg bag",
+      "weightKg": 10,
+      "priceUgx": 76000,
+      "pricePerKgUgx": 7600,
+      "overrides": {
+        "feedType": "Extruded Fish Feed",
+        "brand": "Koudijs",
+        "summary": "42% crude-protein 1 mm floating pellet for fingerlings, built for steady growth in nursery ponds and tanks.",
+        "targetStage": "Tilapia & Catfish Fingerlings (1.0 mm)",
+        "keySpec": "42% Crude Protein • 1.0 mm Floating Pellet • 10kg",
+        "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+        "benefits": [
+          "Floating pellet lets you see intake and avoid overfeeding",
+          "Supports even fingerling growth and low mortality",
+          "Convenient 10kg bag for nursery-scale operations"
+        ],
+        "imageUrl": "/kaffiika-media/public/uploads/images/tilapia.jpg"
+      }
+    },
+    {
+      "productId": 12,
+      "group": "AQUA (Fish Feeds)",
+      "code": "901202-UG-B25",
+      "articleNo": "901202-UG-B25",
+      "name": "KTSF (2.0 mm) 37",
+      "category": "Fish",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 128000,
+      "pricePerKgUgx": 5200,
+      "overrides": {
+        "feedType": "Extruded Fish Feed",
+        "brand": "Koudijs",
+        "summary": "37% crude-protein 2 mm floating starter pellet for tilapia and catfish moving from fingerling to grow-out.",
+        "targetStage": "Tilapia & Catfish Grow-Out (2.0 mm)",
+        "keySpec": "37% Crude Protein • 2.0 mm Floating Pellet • 25kg",
+        "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+        "benefits": [
+          "Higher protein level for fast early grow-out",
+          "Extruded floating pellet for easy intake monitoring",
+          "25kg bag lowers cost per kilogram at commercial scale"
+        ],
+        "imageUrl": "/kaffiika-media/public/uploads/images/tilapia.jpg"
+      }
+    },
+    {
+      "productId": 13,
+      "group": "AQUA (Fish Feeds)",
+      "code": "902203-UG-B25",
+      "articleNo": "902203-UG-B25",
+      "name": "KTGF (3.0 mm) 32",
+      "category": "Fish",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 112000,
+      "pricePerKgUgx": 4500,
+      "overrides": {
+        "feedType": "Extruded Fish Feed",
+        "brand": "Koudijs",
+        "summary": "32% crude-protein 3 mm floating grower pellet for tilapia and catfish in pond and cage grow-out.",
+        "targetStage": "Tilapia & Catfish Grower (3.0 mm)",
+        "keySpec": "32% Crude Protein • 3.0 mm Floating Pellet • 25kg",
+        "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+        "benefits": [
+          "Balanced protein and energy for steady daily gain",
+          "Floating pellets stay stable in the water column",
+          "Economical 25kg bag for continuous grow-out feeding"
+        ],
+        "imageUrl": "/kaffiika-media/public/uploads/images/tilapia.jpg"
+      }
+    },
+    {
+      "productId": 15,
+      "group": "AQUA (Fish Feeds)",
+      "code": "903204-UG-B25",
+      "articleNo": "903204-UG-B25",
+      "name": "KTFF (4.0 mm) 32",
+      "category": "Fish",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 111000,
+      "pricePerKgUgx": 4500,
+      "overrides": {
+        "feedType": "Extruded Fish Feed",
+        "brand": "Koudijs",
+        "summary": "32% crude-protein 4 mm floating finisher pellet for larger tilapia and catfish approaching market size.",
+        "targetStage": "Tilapia & Catfish Finisher (4.0 mm)",
+        "keySpec": "32% Crude Protein • 4.0 mm Floating Pellet • 25kg",
+        "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+        "benefits": [
+          "Larger pellet reduces feeding labour and waste",
+          "Supports efficient feed conversion through late grow-out",
+          "High water stability protects pond water quality"
+        ],
+        "imageUrl": "/kaffiika-media/public/uploads/images/tilapia.jpg"
+      }
+    },
+    {
+      "productId": 34,
+      "group": "AQUA (Fish Feeds)",
+      "code": "904206-UG-B25",
+      "articleNo": "904206-UG-B25",
+      "name": "KTFF (6.0 mm) 30",
+      "category": "Fish",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 108000,
+      "pricePerKgUgx": 4400,
+      "overrides": {
+        "feedType": "Extruded Fish Feed",
+        "brand": "Koudijs",
+        "summary": "30% crude-protein 6 mm floating finisher pellet for mature tilapia and catfish at final grow-out.",
+        "targetStage": "Tilapia & Catfish Finisher (6.0 mm)",
+        "keySpec": "30% Crude Protein • 6.0 mm Floating Pellet • 25kg",
+        "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+        "benefits": [
+          "Large floating pellet for mature fish and broodstock conditioning",
+          "Cost-efficient finisher for the final weeks before harvest",
+          "Consistent pellet size improves intake per feeding"
+        ],
+        "imageUrl": "/kaffiika-media/public/uploads/images/tilapia.jpg"
+      }
+    },
+    {
+      "productId": 2,
+      "group": "BROILERS",
+      "code": "969452",
+      "articleNo": "969452",
+      "name": "KBC 35/30",
+      "category": "Broilers",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 230000,
+      "pricePerKgUgx": 4600
+    },
+    {
+      "productId": 1,
+      "group": "BROILERS",
+      "code": "969574",
+      "articleNo": "969574",
+      "name": "KBPF Galdus",
+      "category": "Broilers",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 124000,
+      "pricePerKgUgx": 5000
+    },
+    {
+      "productId": 5,
+      "group": "LAYERS",
+      "code": "969501",
+      "articleNo": "969501",
+      "name": "KLC 5",
+      "category": "Layers",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 256000,
+      "pricePerKgUgx": 5200
+    },
+    {
+      "productId": 6,
+      "group": "LAYERS",
+      "code": "969502",
+      "articleNo": "969502",
+      "name": "KLC 10",
+      "category": "Layers",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 244000,
+      "pricePerKgUgx": 4900
+    },
+    {
+      "productId": 4,
+      "group": "LAYERS",
+      "code": "969564",
+      "articleNo": "969564",
+      "name": "KLC 20",
+      "category": "Layers",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 232000,
+      "pricePerKgUgx": 4700
+    },
+    {
+      "productId": 30,
+      "group": "LAYERS",
+      "code": "960710",
+      "articleNo": "960710",
+      "name": "KLPF Galdus Layer",
+      "category": "Layers",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 117000,
+      "pricePerKgUgx": 4700
+    },
+    {
+      "productId": 37,
+      "group": "SPECIALTIES",
+      "code": "960647",
+      "articleNo": "960647",
+      "name": "KStressMix",
+      "category": "Speciality Products",
+      "units": "20kg bag",
+      "weightKg": 20,
+      "priceUgx": 162000,
+      "pricePerKgUgx": 8100
+    },
+    {
+      "productId": 38,
+      "group": "SPECIALTIES",
+      "code": "LIMESTONES",
+      "name": "Limestones",
+      "category": "Speciality Products",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 30000,
+      "pricePerKgUgx": 600
+    },
+    {
+      "productId": 51,
+      "group": "PIGS (Piggery Feeds)",
+      "code": "960003",
+      "articleNo": "960003",
+      "name": "Knursemeal",
+      "category": "Piggery",
+      "units": "20kg bag",
+      "weightKg": 20,
+      "priceUgx": 252000,
+      "pricePerKgUgx": 12600
+    },
+    {
+      "productId": 42,
+      "group": "PIGS (Piggery Feeds)",
+      "code": "960840",
+      "articleNo": "960840",
+      "name": "KPLC50",
+      "category": "Piggery",
+      "units": "20kg bag",
+      "weightKg": 20,
+      "priceUgx": 143000,
+      "pricePerKgUgx": 7200,
+      "overrides": {
+        "summary": "Koudijs piglet concentrate in a 20kg bag for small and medium piggeries, supporting weaned pigs through the starter phase.",
+        "targetStage": "Weaned & Starter Piglets",
+        "keySpec": "Piglet Concentrate • 20kg Bag",
+        "inclusionOrDosage": "As directed for piglet creep and starter rations",
+        "benefits": [
+          "Highly digestible ingredients for a smooth transition off sow milk",
+          "Convenient 20kg pack for smaller herds and creep feeding",
+          "Supports uniform litter weights and healthy weaner growth"
+        ]
+      }
+    },
+    {
+      "productId": 7,
+      "group": "PIGS (Piggery Feeds)",
+      "code": "969180",
+      "articleNo": "969180",
+      "name": "KPC 20/15",
+      "category": "Piggery",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 242000,
+      "pricePerKgUgx": 4900
+    },
+    {
+      "productId": 45,
+      "group": "PIGS (Piggery Feeds)",
+      "code": "960823",
+      "articleNo": "960823",
+      "name": "KPC 30/25",
+      "category": "Piggery",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 241000,
+      "pricePerKgUgx": 4900
+    },
+    {
+      "productId": 8,
+      "group": "DAIRY / BEEF",
+      "code": "960106",
+      "articleNo": "960106",
+      "name": "KDC10",
+      "category": "Dairy",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 107000,
+      "pricePerKgUgx": 4300
+    },
+    {
+      "productId": 9,
+      "group": "DAIRY / BEEF",
+      "code": "960118",
+      "articleNo": "960118",
+      "name": "KMR",
+      "category": "Dairy",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 368000,
+      "pricePerKgUgx": 14800
+    },
+    {
+      "productId": 35,
+      "group": "DAIRY / BEEF",
+      "code": "960432",
+      "articleNo": "960432",
+      "name": "Kdairy MB",
+      "category": "Dairy",
+      "units": "10kg bag",
+      "weightKg": 10,
+      "priceUgx": 48000,
+      "pricePerKgUgx": 4800
+    }
+  ],
+  "newProducts": [
+    {
+      "id": 52,
+      "group": "BROILER COMPLETE FEED",
+      "code": "601002",
+      "articleNo": "601002",
+      "name": "Starter Crumble",
+      "category": "Chicks",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 150000,
+      "pricePerKgUgx": 3000,
+      "feedType": "Prestarter / Complete",
+      "brand": "Koudijs",
+      "summary": "Complete 50kg broiler starter crumble for day-old chicks — no mixing, no extra ingredients, straight from the bag.",
+      "targetStage": "Day-Old to Day 14 Broiler Chicks",
+      "keySpec": "Complete Broiler Starter Crumble • 50kg",
+      "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+      "benefits": [
+        "Crumble texture encourages early intake in day-old chicks",
+        "Balanced protein and energy for frame and gut development",
+        "Removes the cost and error risk of on-farm mixing"
+      ],
+      "imageUrl": "/kaffiika-media/public/uploads/images/broilers.jpg",
+      "featured": true,
+      "stockStatus": "In Stock"
+    },
+    {
+      "id": 53,
+      "group": "BROILER COMPLETE FEED",
+      "code": "612001",
+      "articleNo": "612001",
+      "name": "Grower Pellet",
+      "category": "Broilers",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 140000,
+      "pricePerKgUgx": 2800,
+      "feedType": "Prestarter / Complete",
+      "brand": "Koudijs",
+      "summary": "Complete 50kg broiler grower pellet for weeks two to four, formulated for steady weight gain and low feed conversion.",
+      "targetStage": "Broiler Grower (Day 15 – Day 28)",
+      "keySpec": "Complete Broiler Grower Pellet • 50kg",
+      "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+      "benefits": [
+        "Pelleted form reduces sorting and feed wastage",
+        "Supports rapid muscle deposition and skeletal strength",
+        "Consistent ration quality without on-farm mixing"
+      ],
+      "imageUrl": "/kaffiika-media/public/uploads/images/broilers.jpg",
+      "stockStatus": "In Stock"
+    },
+    {
+      "id": 54,
+      "group": "BROILER COMPLETE FEED",
+      "code": "614001",
+      "articleNo": "614001",
+      "name": "Finisher Pellet",
+      "category": "Broilers",
+      "units": "50kg bag",
+      "weightKg": 50,
+      "priceUgx": 135000,
+      "pricePerKgUgx": 2700,
+      "feedType": "Prestarter / Complete",
+      "brand": "Koudijs",
+      "summary": "Complete 50kg broiler finisher pellet for the final phase, delivering efficient weight gain and good carcass quality.",
+      "targetStage": "Broiler Finisher (Day 29 to Market)",
+      "keySpec": "Complete Broiler Finisher Pellet • 50kg",
+      "inclusionOrDosage": "100% Complete Feed (no mixing required)",
+      "benefits": [
+        "Optimised energy density for final weight gain",
+        "Lowest cost per kilogram in the complete broiler range",
+        "Helps hit target market weight on schedule"
+      ],
+      "imageUrl": "/kaffiika-media/public/uploads/images/broilers.jpg",
+      "stockStatus": "In Stock"
+    },
+    {
+      "id": 55,
+      "group": "LAYERS",
+      "code": "969577",
+      "articleNo": "969577",
+      "name": "KLC 2.5",
+      "category": "Layers",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 177000,
+      "pricePerKgUgx": 7100,
+      "feedType": "Concentrate",
+      "brand": "Koudijs",
+      "summary": "Low-inclusion Koudijs Layer Concentrate (2.5%) for farmers who mix with their own high-quality maize, soya and limestone.",
+      "targetStage": "Laying Hens (18 Weeks – End of Lay)",
+      "keySpec": "2.5% Inclusion Layer Concentrate • 25kg",
+      "inclusionOrDosage": "2.5% concentrate in a home-mixed layer mash",
+      "benefits": [
+        "Lowest concentrate volume per tonne of finished layer feed",
+        "Supplies the vitamins, minerals and amino acids home mixes lack",
+        "Ideal where good-quality soya and maize are available on farm"
+      ],
+      "imageUrl": "/kaffiika-media/public/uploads/images/layers.jpg",
+      "stockStatus": "In Stock"
+    },
+    {
+      "id": 56,
+      "group": "SPECIALTIES",
+      "code": "960917",
+      "articleNo": "960917",
+      "name": "Mycoguard Focus",
+      "category": "Speciality Products",
+      "units": "25kg bag",
+      "weightKg": 25,
+      "priceUgx": 160000,
+      "pricePerKgUgx": 6400,
+      "feedType": "Supplement / Additive",
+      "brand": "Koudijs",
+      "summary": "Koudijs mycotoxin binder that protects poultry, pigs and dairy cows from aflatoxin and mould contamination in maize and bran.",
+      "targetStage": "All Poultry, Pig & Dairy Rations",
+      "keySpec": "Mycotoxin & Mould Binder • 25kg Bag",
+      "inclusionOrDosage": "1 – 2.5kg per tonne of finished feed (0.1% – 0.25%)",
+      "benefits": [
+        "Binds aflatoxins and other mycotoxins in the digestive tract",
+        "Protects liver function, immunity and milk or egg safety",
+        "Essential safeguard during humid grain storage seasons"
+      ],
+      "imageUrl": "/kaffiika-media/public/uploads/images/layers.jpg",
+      "stockStatus": "In Stock"
+    },
+    {
+      "id": 57,
+      "group": "PIGS (Piggery Feeds)",
+      "code": "960003-1KG",
+      "articleNo": "960003",
+      "name": "Knursemeal (1 kg)",
+      "category": "Piggery",
+      "units": "1kg pack",
+      "weightKg": 1,
+      "priceUgx": 17000,
+      "pricePerKgUgx": 17000,
+      "feedType": "Prestarter / Complete",
+      "brand": "Koudijs",
+      "summary": "Trial-size 1kg pack of the premium Koudijs piglet nursing and creep meal, ideal for small litters or first-time buyers.",
+      "targetStage": "Suckling Piglets (Day 5 to 10 Days Post-Weaning)",
+      "keySpec": "Complete Piglet Nursing Creep Meal • 1kg Pack",
+      "inclusionOrDosage": "100% Ready-to-Feed Creep Ration",
+      "benefits": [
+        "Low-cost way to try the creep meal before buying a 20kg bag",
+        "Ultra-palatable milk-aroma formula encourages early nibbling",
+        "Handy pack for small litters and starter buckets"
+      ],
+      "imageUrl": "/kaffiika-media/public/uploads/images/pdt20230325105340773.jpg",
+      "stockStatus": "In Stock"
+    }
+  ]
+}

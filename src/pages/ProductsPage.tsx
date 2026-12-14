@@ -15,6 +15,7 @@ import {
 } from '../data/kaffiikaData';
 import { FeedBagVisual } from '../components/FeedBagVisual';
 import { PageHeaderBanner } from '../components/PageHeaderBanner';
+import { PRICE_LIST_EFFECTIVE } from '../data/priceList2026';
 
 interface ProductsPageProps {
   products: Product[];
@@ -42,6 +43,10 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   onSelectProduct,
   onAddToQuote,
 }) => {
+  const priceListEffective = new Date(`${PRICE_LIST_EFFECTIVE}T00:00:00Z`).toLocaleDateString(
+    'en-GB',
+    { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }
+  );
   const [selectedCategory, setSelectedCategory] =
     useState<FeedCategory>(initialCategory);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -89,9 +94,9 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     <div className="min-h-screen bg-[#F4F7FB]">
       <PageHeaderBanner
         title="Our Products — Complete Feed Catalog"
-        subtitle="Browse all 46 Kaffiika Animal Feeds & Koudijs concentrates for Chicks, Broilers, Layers, Piggery, Dairy, Speciality Products, and Fish with official UGX unit prices."
+        subtitle={`Browse all ${products.length} Kaffiika Animal Feeds & Koudijs concentrates for Chicks, Broilers, Layers, Piggery, Dairy, Speciality Products, and Fish with official UGX unit prices.`}
         currentPage="/products"
-        badgeText="OFFICIAL KAFFIIKA WHOLESALE & RETAIL PRICE LIST"
+        badgeText={`OFFICIAL KAFFIIKA PRICE LIST • EFFECTIVE ${priceListEffective.toUpperCase()}`}
         onNavigate={onNavigate}
       />
 
@@ -146,7 +151,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   <span>Bag Packaging Weight</span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {(['All', 10, 20, 25, 50] as const).map((wt) => (
+                  {(['All', 1, 10, 20, 25, 50] as const).map((wt) => (
                     <button
                       key={String(wt)}
                       type="button"
@@ -197,7 +202,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by product name or code (e.g., KLC 20, Galdus, KPLC20, Knursemeal, KF6)..."
+                  placeholder="Search by product name or code (e.g., KLC 20, Galdus, KPLC50, Knursemeal, KTSF)..."
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm text-[#0A1E3C] placeholder:text-slate-400 focus:outline-none focus:border-[#065AA7]"
                 />
               </div>

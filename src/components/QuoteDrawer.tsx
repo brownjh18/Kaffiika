@@ -42,6 +42,7 @@ interface QuoteDrawerProps {
   onOpenProfile?: () => void;
   onNavigate?: (page: PageRoute) => void;
   currentUser?: AuthUser | null;
+  productCount?: number;
 }
 
 export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
@@ -59,6 +60,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
   onOpenProfile,
   onNavigate,
   currentUser,
+  productCount = 51,
 }) => {
   const [farmerName, setFarmerName] = useState('');
   const [farmerPhone, setFarmerPhone] = useState('');
@@ -283,7 +285,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
                 Your Feed Quote List is Empty
               </h4>
               <p className="text-sm text-slate-600 max-w-xs mx-auto mb-6">
-                Browse our 46 Kaffiika & Koudijs feed products or use the On-Farm Ration
+                Browse our {productCount} Kaffiika & Koudijs feed products or use the On-Farm Ration
                 Calculator to add bags to your order.
               </p>
               <button

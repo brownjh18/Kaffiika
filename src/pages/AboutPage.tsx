@@ -200,7 +200,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ team, onNavigate }) => {
               Ready to Partner with Kaffiika Animal Feeds?
             </h3>
             <p className="text-sky-200 text-sm sm:text-base mt-1">
-              Explore our 46 specialized livestock & fish feeds or visit any of our 33
+              Explore our 51 specialized livestock & fish feeds or visit any of our 33
               branches across Uganda.
             </p>
           </div>
