@@ -51,23 +51,23 @@ const BANNER_CAPTIONS = [
     badge: 'PEAK EGG PRODUCTION (>95%)',
     title: 'Over 310 Eggs per Hen Across a 76-Week Laying Cycle',
     subtitle:
-      'Formulate high-yield layer rations with KLC 20, KLC 10, KLC 5, and Galdus Layer Prestarter.',
+      'Formulate high-yield layer rations with KLC 20, KLC 10, KLC 5, KLC 2.5 and KLPF Galdus Layer.',
   },
   {
     badge: 'RAPID BROILER GROWTH (>55G / DAY)',
     title: 'Lower Feed Conversion Ratio & Superior Meat Quality',
     subtitle:
-      'Start strong with KBPF Galdus micro-pellets and finish fast with KBC 35/30 and KBC10 concentrates.',
+      'Start strong with KBPF Galdus micro-pellets and complete feeds, then grow and finish with KBC 35/30 and our pellets.',
   },
   {
     badge: 'PROFITABLE PIGGERY & DAIRY NUTRITION',
     title: 'Healthy Litters, Productive Sows & High-Yield Dairy Herds',
     subtitle:
-      'Trusted by Ugandan farmers for KPLC20, Knursemeal, Romelko, KPC 30/25, KMR & Koudijs Dairy Concentrate.',
+      'Trusted by Ugandan farmers for KPLC50, Knursemeal, KPC 30/25, KMR & KDC10 Dairy Concentrate.',
   },
   {
     badge: 'EXTRUDED TILAPIA & CATFISH AQUAFEEDS',
-    title: 'From 40% CP Fry Powders to 10mm Finisher Pellets',
+    title: 'From 47% CP Fry Powder to 6mm Finisher Pellets',
     subtitle:
       'State-of-the-art floating and nursery feeds for ponds, tanks, and Lake Victoria cage operations.',
   },

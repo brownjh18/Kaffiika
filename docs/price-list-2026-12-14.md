@@ -58,11 +58,18 @@ the Grower/Finisher pellets and KBPF Galdus under Broilers.
 - **AQUA rows replaced older generic fish feeds** in place (same size class, new
   Koudijs KT formulation, 20 kg → 25 kg for the 2/3/4/6 mm pellets). Product ids did
   not change, so carts and order history still resolve.
-- **22 older products are not on the sheet and were left as they were** — including
-  KBC10, KPLC20, Romelko, KPSC 20/22, Koudatox Afla, UZIMA, SOYA and the C-series fish
-  feeds. Several overlap the new AQUA range at old prices.
-- **`KPC 10/7,5/5` (id 48) was UGX 1,000 in the database** while the bundled catalog says
-  176,000. That looked like an accidental admin edit, and at UGX 1,000 a 50 kg bag would
-  have sold for UGX 20/kg, so the row was restored to UGX 176,000 on 14 December 2026.
-  It is not on this sheet; the price is the catalog's last known value and should be
-  confirmed with Kaffiika at the next list update.
+- **22 products that are not on the sheet were removed** from the catalog and the database
+  on 14 December 2026, at the owner's request, so the shop now carries exactly the 29
+  listed lines. Removed: KBC10, KPLC20, KPSC 20/22, Koudijs Romelko, Galdus Layer, UZIMA,
+  Soya, Koudijs Aflatox-binder, KPC 10/7,5/5 and the older C-series fish feeds
+  (C1–C9, Catfish Powder, the generic `Fish Feed` sizes and Tilapia Powder's old row).
+  Order history keeps its own name and price snapshots. Six pending test orders still
+  reference removed SKUs and can no longer be paid through Pesapal; they can be deleted
+  from the admin panel.
+- **The bundled fallback catalog was pruned to the same 29 rows**, so the offline copy
+  and the database now agree exactly. Species-guide badges and ration-calculator presets
+  were re-pointed at the surviving SKUs (soya is now treated as a farm ingredient, and
+  the weaner preset uses KPLC50).
+- **`KPC 10/7,5/5` (id 48) had been UGX 1,000 in the database** while the bundled catalog
+  said 176,000. It was restored to UGX 176,000 on 14 December 2026, then removed with the
+  rest of the off-list SKUs. If Kaffiika re-lists it, re-enter it at a confirmed price.
