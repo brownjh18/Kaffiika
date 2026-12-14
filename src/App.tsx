@@ -221,6 +221,28 @@ export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
   const [openDesktopNav, setOpenDesktopNav] = useState<string | null>(null);
+  // Hover-intent for the desktop nav: opening is instant, closing waits briefly so a
+  // pointer that slips out of the trigger — or crosses the gap into the submenu — does
+  // not make the panel vanish under the cursor.
+  const desktopNavCloseTimer = useRef<number | null>(null);
+  const cancelDesktopNavClose = () => {
+    if (desktopNavCloseTimer.current !== null) {
+      window.clearTimeout(desktopNavCloseTimer.current);
+      desktopNavCloseTimer.current = null;
+    }
+  };
+  const showDesktopNav = (id: string) => {
+    cancelDesktopNavClose();
+    setOpenDesktopNav(id);
+  };
+  const scheduleDesktopNavClose = () => {
+    cancelDesktopNavClose();
+    desktopNavCloseTimer.current = window.setTimeout(() => {
+      desktopNavCloseTimer.current = null;
+      setOpenDesktopNav(null);
+    }, 260);
+  };
+  useEffect(() => cancelDesktopNavClose, []);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => { try { return getThemeMode(); } catch { return 'system'; } });
   useEffect(() => initThemeListener(() => setThemeMode(getThemeMode())), []);
   const setTheme = (mode: ThemeMode) => { setThemeMode(mode); applyThemeMode(mode); };
@@ -694,24 +716,39 @@ export function App() {
               }
               const open = openDesktopNav === group.id;
               return (
-                <div key={group.id} className="relative" onMouseEnter={() => setOpenDesktopNav(group.id)} onMouseLeave={() => setOpenDesktopNav(null)}>
-                  <button type="button" onClick={() => setOpenDesktopNav(open ? null : group.id)}
+                <div
+                  key={group.id}
+                  className="relative"
+                  onMouseEnter={() => showDesktopNav(group.id)}
+                  onMouseLeave={scheduleDesktopNavClose}
+                  onFocus={() => showDesktopNav(group.id)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      scheduleDesktopNavClose();
+                    }
+                  }}
+                >
+                  <button type="button" onClick={() => { cancelDesktopNavClose(); setOpenDesktopNav(open ? null : group.id); }}
+                    aria-haspopup="true"
+                    aria-expanded={open}
                     className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-bold transition-all flex items-center gap-1 cursor-pointer ${isActive ? 'bg-[#065AA7] text-white shadow-xs' : 'text-[#0A1E3C] hover:bg-[#E6EFF8] hover:text-[#065AA7]'}`}>
                     <span>{group.label}</span>
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
                   </button>
                   {open && (
-                    <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-sky-200 rounded-xl shadow-xl p-1.5 z-50">
-                      {items.map((item) => {
-                        const active = currentPage === item.route;
-                        return (
-                          <a key={item.route} href={item.route} onClick={(e) => { e.preventDefault(); setOpenDesktopNav(null); handleNavigate(item.route); }}
-                            className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold ${active ? 'bg-[#E6EFF8] text-[#065AA7]' : 'text-[#0A1E3C] hover:bg-[#F4F7FB]'}`}>
-                            <span>{item.label}</span>
-                            {navBadge(item) && <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded-full bg-[#E6EFF8] text-[#065AA7]">{navBadge(item)}</span>}
-                          </a>
-                        );
-                      })}
+                    <div className="absolute top-full left-0 pt-1 z-50">
+                      <div className="w-56 bg-white border border-sky-200 rounded-xl shadow-xl p-1.5">
+                        {items.map((item) => {
+                          const active = currentPage === item.route;
+                          return (
+                            <a key={item.route} href={item.route} onClick={(e) => { e.preventDefault(); cancelDesktopNavClose(); setOpenDesktopNav(null); handleNavigate(item.route); }}
+                              className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold ${active ? 'bg-[#E6EFF8] text-[#065AA7]' : 'text-[#0A1E3C] hover:bg-[#F4F7FB]'}`}>
+                              <span>{item.label}</span>
+                              {navBadge(item) && <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded-full bg-[#E6EFF8] text-[#065AA7]">{navBadge(item)}</span>}
+                            </a>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
                 </div>
