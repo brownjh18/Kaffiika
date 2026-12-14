@@ -31,9 +31,9 @@ interface HomePageProps {
 }
 
 const HOME_CATEGORIES: Exclude<FeedCategory, 'All'>[] = [
-  'Chicks',
-  'Broilers',
   'Layers',
+  'Broilers',
+  'Chicks',
   'Piggery',
   'Dairy',
   'Speciality Products',
@@ -82,7 +82,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const [bannerIndex, setBannerIndex] = useState(0);
   const [activeTabCategory, setActiveTabCategory] =
-    useState<Exclude<FeedCategory, 'All'>>('Chicks');
+    useState<Exclude<FeedCategory, 'All'>>('Layers');
 
   useEffect(() => {
     const timer = setInterval(() => {
