@@ -89,6 +89,8 @@ for (const product of list.newProducts) {
 
   if (existing) {
     const next = { ...existing, ...product };
+    delete next.group;
+    delete next.pricePerKgUgx;
     if (!dryRun) {
       await client.query('update products set data = $2::jsonb, updated_at = now() where id = $1', [existing.id, JSON.stringify(next)]);
     }
@@ -96,7 +98,8 @@ for (const product of list.newProducts) {
   } else {
     console.log(`+ ${product.name} (#${product.id}) ${product.units} @ UGX ${product.priceUgx.toLocaleString('en-UG')}`);
     if (!dryRun) {
-      await client.query('insert into products (id, data) values ($1, $2::jsonb)', [product.id, JSON.stringify(product)]);
+      const { group, pricePerKgUgx, ...persisted } = product;
+      await client.query('insert into products (id, data) values ($1, $2::jsonb)', [product.id, JSON.stringify(persisted)]);
     }
     inserted += 1;
   }

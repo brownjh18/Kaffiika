@@ -56,8 +56,28 @@ export function withPriceList(products: Product[]): Product[] {
     });
   }
 
-  return [
-    ...products.map((product) => applied.get(product.id) ?? product),
-    ...NEW_PRODUCTS.map((product) => ({ ...product })),
-  ];
+  const additions: Product[] = NEW_PRODUCTS.map((product) => ({
+    id: product.id,
+    name: product.name,
+    code: product.code,
+    articleNo: product.articleNo,
+    category: product.category,
+    units: product.units,
+    weightKg: product.weightKg,
+    priceUgx: product.priceUgx,
+    feedType: product.feedType,
+    brand: product.brand,
+    summary: product.summary,
+    targetStage: product.targetStage,
+    keySpec: product.keySpec,
+    inclusionOrDosage: product.inclusionOrDosage,
+    benefits: product.benefits,
+    mixingTip: product.mixingTip,
+    imageUrl: product.imageUrl,
+    featured: product.featured,
+    stockStatus: product.stockStatus,
+    stockBags: product.stockBags,
+  }));
+
+  return [...products.map((product) => applied.get(product.id) ?? product), ...additions];
 }
