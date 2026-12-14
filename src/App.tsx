@@ -1046,9 +1046,9 @@ export function App() {
               </h4>
               {(
                 [
-                  'Chicks',
-                  'Broilers',
                   'Layers',
+                  'Broilers',
+                  'Chicks',
                   'Piggery',
                   'Dairy',
                   'Speciality Products',
