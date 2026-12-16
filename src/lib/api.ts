@@ -96,7 +96,7 @@ export const api = {
   adminSendTestEmail: (body: any) => request('/api/admin/email/test', { method: 'POST', body: JSON.stringify(body) }),
   adminBroadcastEmail: (body: any) => request('/api/admin/email/broadcast', { method: 'POST', body: JSON.stringify(body) }),
   adminDeleteOrder: (id: string) => request(`/api/admin/orders/${id}`, { method: 'DELETE' }),
-  adminUpsert: (entity: 'products'|'branches'|'blogs'|'team', item: any) => request(`/api/admin/${entity}`, { method: 'POST', body: JSON.stringify(item) }),
-  adminDelete: (entity: 'products'|'branches'|'blogs'|'team'|'users', id: string) => request(`/api/admin/${entity}/${id}`, { method: 'DELETE' }),
+  adminUpsert: (entity: 'products'|'branches'|'blogs'|'team'|'gallery', item: any) => request(`/api/admin/${entity}`, { method: 'POST', body: JSON.stringify(item) }),
+  adminDelete: (entity: 'products'|'branches'|'blogs'|'team'|'gallery'|'users', id: string) => request(`/api/admin/${entity}/${id}`, { method: 'DELETE' }),
   upload: (dataUrl: string, folder = 'uploads', filename = 'file') => request('/api/uploads', { method: 'POST', body: JSON.stringify({ dataUrl, folder, filename }) }),
 };

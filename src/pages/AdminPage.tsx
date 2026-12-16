@@ -26,6 +26,7 @@ import {
   Mail,
   Phone,
   Eye,
+  Image as ImageIcon,
   Menu,
   ChevronDown,
   Download,
@@ -35,6 +36,7 @@ import {
   Product,
   Branch,
   BlogPost,
+  GalleryItem,
   CustomerOrder,
   FeedCategory,
   PageRoute,
@@ -50,6 +52,7 @@ interface AdminPageProps {
   products: Product[];
   branches: Branch[];
   blogs: BlogPost[];
+  gallery: GalleryItem[];
   orders: CustomerOrder[];
   team: TeamMember[];
   onUpdateProduct: (updated: Product) => void;
@@ -66,6 +69,9 @@ interface AdminPageProps {
   onAddBlog: (newBlog: BlogPost) => void;
   onUpdateBlog: (updated: BlogPost) => void;
   onDeleteBlog: (blogId: string) => void;
+  onAddGalleryItem: (newItem: GalleryItem) => void;
+  onUpdateGalleryItem: (updated: GalleryItem) => void;
+  onDeleteGalleryItem: (galleryId: string) => void;
   onUpdateTeamMember: (updated: TeamMember) => void;
   onAddTeamMember: (member: TeamMember) => void;
   onDeleteTeamMember: (id: string) => void;
@@ -111,6 +117,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   products,
   branches,
   blogs,
+  gallery,
   orders,
   team,
   onUpdateProduct,
@@ -124,6 +131,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   onAddBlog,
   onUpdateBlog,
   onDeleteBlog,
+  onAddGalleryItem,
+  onUpdateGalleryItem,
+  onDeleteGalleryItem,
   onUpdateTeamMember,
   onAddTeamMember,
   onDeleteTeamMember,
@@ -136,7 +146,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [adminUser, setAdminUser] = useState<any>(currentUser);
   const [logs, setLogs] = useState<any[]>([]);
 
-  type AdminModule = 'dashboard' | 'products' | 'orders' | 'branches' | 'blogs' | 'team' | 'users' | 'email' | 'logs' | 'settings';
+  type AdminModule = 'dashboard' | 'products' | 'orders' | 'branches' | 'blogs' | 'gallery' | 'team' | 'users' | 'email' | 'logs' | 'settings';
   const [activeModule, setActiveModule] = useState<AdminModule>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<string[]>(['overview', 'catalog', 'operations', 'people', 'system']);
@@ -324,11 +334,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editingTeam, setEditingTeam] = useState<TeamMember | null>(null);
   const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null);
+  const [editingGallery, setEditingGallery] = useState<GalleryItem | null>(null);
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [isAddingBlog, setIsAddingBlog] = useState(false);
+  const [isAddingGallery, setIsAddingGallery] = useState(false);
   const [isAddingTeam, setIsAddingTeam] = useState(false);
   const [isAddingBranch, setIsAddingBranch] = useState(false);
+  const [galleryUploadBusy, setGalleryUploadBusy] = useState(false);
   const [newProductForm, setNewProductForm] = useState<{
     name: string;
     code: string;
@@ -388,6 +401,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     name: '', role: '', email: '', phone: '+256 ', department: 'Regional Sales Management' as TeamMember['department'], bio: '', photoUrl: '',
   });
 
+  // Gallery Management State
+  const [newGalleryForm, setNewGalleryForm] = useState({
+    url: '', title: '', activity: '', description: '',
+  });
+
   const [adminToast, setAdminToast] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -406,6 +424,40 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     const dataUrl = await fileToDataUrl(file);
     const r = await api.upload(dataUrl, folder, file.name);
     return r.url as string;
+  };
+
+  const handleGalleryUpload = async (file: File, mode: 'new' | 'edit') => {
+    try {
+      setGalleryUploadBusy(true);
+      const url = await uploadFile(file, 'gallery');
+      if (mode === 'new') setNewGalleryForm((prev) => ({ ...prev, url }));
+      else setEditingGallery((prev) => (prev ? { ...prev, url } : prev));
+      notify('Gallery photo uploaded.');
+    } catch (err: any) {
+      notify(err?.message || 'Upload failed');
+    } finally {
+      setGalleryUploadBusy(false);
+    }
+  };
+
+  const handleCreateGallerySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newGalleryForm.url) {
+      notify('Please upload a photo first.');
+      return;
+    }
+    if (!newGalleryForm.title.trim()) return;
+    const created: GalleryItem = {
+      id: `gal-${Date.now()}`,
+      url: newGalleryForm.url,
+      title: newGalleryForm.title.trim(),
+      activity: newGalleryForm.activity.trim() || 'Gallery',
+      description: newGalleryForm.description.trim(),
+    };
+    onAddGalleryItem(created);
+    setNewGalleryForm({ url: '', title: '', activity: '', description: '' });
+    setIsAddingGallery(false);
+    notify('Gallery photo published.');
   };
 
   // KPIs
@@ -657,6 +709,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     { id: 'catalog', label: 'Catalog', icon: Package, items: [
       { id: 'products', label: `Products (${products.length})`, icon: Package },
       { id: 'blogs', label: `News & Blogs (${blogs.length})`, icon: FileText },
+      { id: 'gallery', label: `Photo Gallery (${gallery.length})`, icon: ImageIcon },
     ]},
     { id: 'operations', label: 'Operations', icon: ShoppingBag, items: [
       { id: 'orders', label: `Orders (${adminOrders.length})`, icon: ShoppingBag, badge: pendingOrdersCount > 0 ? `${pendingOrdersCount}` : undefined },
@@ -730,7 +783,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     <div className="min-h-screen bg-[#F4F7FB] pb-20 md:pb-0">
       {/* Admin Toast Notification */}
       {adminToast && (
-        <div className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 bg-[#061A36] text-white px-5 py-3.5 rounded-xl shadow-2xl border-2 border-[#F59E0B] flex items-center gap-2.5 text-xs sm:text-sm font-bold">
+        <div className="fixed bottom-40 md:bottom-36 right-4 md:right-6 z-50 bg-[#061A36] text-white px-5 py-3.5 rounded-xl shadow-2xl border-2 border-[#F59E0B] flex items-center gap-2.5 text-xs sm:text-sm font-bold">
           <CheckCircle2 className="w-4 h-4 text-[#F59E0B]" />
           <span>{adminToast}</span>
         </div>
@@ -1823,6 +1876,153 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </div>
           </div>
           </>
+        )}
+
+        {/* ==================== MODULE 5B: PHOTO GALLERY MANAGER ==================== */}
+        {activeModule === 'gallery' && (
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-bold text-[#0A1E3C]">Photo Gallery ({gallery.length})</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Add photos with a title, description and activity. Published photos appear on the Blogs &amp; Media page.</p>
+              </div>
+              <button type="button" onClick={() => setIsAddingGallery(true)} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer shrink-0">
+                <Plus className="w-4 h-4" /> Add Gallery Photo
+              </button>
+            </div>
+
+            {isAddingGallery && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setIsAddingGallery(false)}>
+                <div className="absolute inset-0 bg-black/40" />
+                <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl p-6 border border-sky-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-bold text-[#0A1E3C]">Add Gallery Photo</h3>
+                    <button type="button" onClick={() => setIsAddingGallery(false)} className="p-1.5 rounded-lg bg-slate-100 text-slate-600 cursor-pointer"><X className="w-4 h-4" /></button>
+                  </div>
+                  <form onSubmit={handleCreateGallerySubmit} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Photo *</label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer">
+                          <Upload className="w-4 h-4" /> {galleryUploadBusy ? 'Uploading...' : 'Upload Photo'}
+                          <input type="file" accept="image/*" className="hidden" disabled={galleryUploadBusy} onChange={async (e) => { const f = e.target.files?.[0]; if (f) await handleGalleryUpload(f, 'new'); e.target.value = ''; }} />
+                        </label>
+                        {newGalleryForm.url && <button type="button" onClick={() => setNewGalleryForm({ ...newGalleryForm, url: '' })} className="px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold cursor-pointer">Remove</button>}
+                      </div>
+                      {newGalleryForm.url ? (
+                        <img src={newGalleryForm.url} alt="" className="mt-3 w-full max-w-sm h-40 rounded-xl object-cover border border-sky-200" />
+                      ) : (
+                        <div className="mt-3 w-full max-w-sm h-40 rounded-xl border-2 border-dashed border-sky-200 bg-[#F4F7FB] flex items-center justify-center text-[11px] text-slate-400">No photo uploaded yet</div>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Title *</label>
+                      <input type="text" required value={newGalleryForm.title} onChange={(e) => setNewGalleryForm({ ...newGalleryForm, title: e.target.value })} placeholder="e.g. Farmer Training Session in Masaka" className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Activity *</label>
+                      <input type="text" required value={newGalleryForm.activity} onChange={(e) => setNewGalleryForm({ ...newGalleryForm, activity: e.target.value })} placeholder="e.g. Farmer Training, Field Support, Distribution" className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Description</label>
+                      <textarea rows={3} value={newGalleryForm.description} onChange={(e) => setNewGalleryForm({ ...newGalleryForm, description: e.target.value })} placeholder="Describe what is happening in this photo..." className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                    </div>
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button type="button" onClick={() => setIsAddingGallery(false)} className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Cancel</button>
+                      <button type="submit" disabled={galleryUploadBusy} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] disabled:opacity-60 text-white text-xs font-bold cursor-pointer"><Save className="w-3.5 h-3.5" /> Publish Photo</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {editingGallery && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setEditingGallery(null)}>
+                <div className="absolute inset-0 bg-black/40" />
+                <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl p-6 border border-sky-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-bold text-[#0A1E3C]">Edit Gallery Photo</h3>
+                    <button type="button" onClick={() => setEditingGallery(null)} className="p-1.5 rounded-lg bg-slate-100 text-slate-600 cursor-pointer"><X className="w-4 h-4" /></button>
+                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Photo *</label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer">
+                          <Upload className="w-4 h-4" /> {galleryUploadBusy ? 'Uploading...' : 'Replace Photo'}
+                          <input type="file" accept="image/*" className="hidden" disabled={galleryUploadBusy} onChange={async (e) => { const f = e.target.files?.[0]; if (f) await handleGalleryUpload(f, 'edit'); e.target.value = ''; }} />
+                        </label>
+                        {editingGallery.url && <button type="button" onClick={() => setEditingGallery({ ...editingGallery, url: '' })} className="px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold cursor-pointer">Remove</button>}
+                      </div>
+                      {editingGallery.url ? (
+                        <img src={editingGallery.url} alt="" className="mt-3 w-full max-w-sm h-40 rounded-xl object-cover border border-sky-200" />
+                      ) : (
+                        <div className="mt-3 w-full max-w-sm h-40 rounded-xl border-2 border-dashed border-sky-200 bg-[#F4F7FB] flex items-center justify-center text-[11px] text-slate-400">No photo selected</div>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Title *</label>
+                      <input type="text" value={editingGallery.title} onChange={(e) => setEditingGallery({ ...editingGallery, title: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Activity *</label>
+                      <input type="text" value={editingGallery.activity || editingGallery.category || ''} onChange={(e) => setEditingGallery({ ...editingGallery, activity: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Description</label>
+                      <textarea rows={3} value={editingGallery.description || ''} onChange={(e) => setEditingGallery({ ...editingGallery, description: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                    </div>
+                  </div>
+                  <div className="mt-5 flex justify-end gap-2">
+                    <button type="button" onClick={() => setEditingGallery(null)} className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Cancel</button>
+                    <button type="button" onClick={() => {
+                      if (!editingGallery.url) { notify('Please upload a photo first.'); return; }
+                      if (!editingGallery.title.trim()) { notify('Title is required.'); return; }
+                      const activity = (editingGallery.activity || editingGallery.category || '').trim() || 'Gallery';
+                      onUpdateGalleryItem({ ...editingGallery, title: editingGallery.title.trim(), activity, description: (editingGallery.description || '').trim() });
+                      notify(`Saved ${editingGallery.title.trim()}`);
+                      setEditingGallery(null);
+                    }} className="px-5 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"><Save className="w-3.5 h-3.5" /> Save Changes</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {gallery.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-sky-200 p-10 text-center text-sm text-slate-500">
+                No gallery photos yet. Click &ldquo;Add Gallery Photo&rdquo; to publish the first one.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {gallery.map((item) => {
+                  const activity = item.activity || item.category || 'Gallery';
+                  return (
+                    <div key={item.id} className="bg-white rounded-2xl border border-sky-200 overflow-hidden shadow-2xs flex flex-col">
+                      <div className="relative h-44 bg-slate-100">
+                        <img src={item.url} alt={item.title} className="w-full h-full object-cover" />
+                        <span className="absolute top-2.5 left-2.5 text-[10px] font-mono-tech font-bold uppercase px-2 py-1 rounded bg-[#F59E0B] text-[#061A36]">{activity}</span>
+                      </div>
+                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                          <h4 className="font-bold text-sm text-[#0A1E3C]">{item.title}</h4>
+                          <p className="text-xs text-slate-500 mt-1 leading-relaxed">{item.description || 'No description added.'}</p>
+                        </div>
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-sky-100">
+                          <button type="button" onClick={() => setEditingGallery({ ...item, activity, description: item.description || '' })} className="p-2 rounded-lg bg-sky-50 hover:bg-[#065AA7] hover:text-white text-[#065AA7] cursor-pointer" title="Edit"><Edit3 className="w-4 h-4" /></button>
+                          <button type="button" onClick={() => setConfirmDialog({
+                            title: 'Delete Gallery Photo',
+                            message: `Delete "${item.title}"? This cannot be undone.`,
+                            confirmLabel: 'Delete Photo',
+                            onConfirm: () => { onDeleteGalleryItem(item.id); notify(`Deleted gallery photo: ${item.title}`); },
+                          })} className="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 cursor-pointer" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         )}
 
         {activeModule === 'team' && (

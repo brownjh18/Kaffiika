@@ -27,6 +27,7 @@ const fallbackMap = {
   branches: 'BRANCHES',
   blogs: 'BLOG_POSTS',
   team_members: 'TEAM_MEMBERS',
+  gallery: 'GALLERY',
 };
 
 async function all(table) {
@@ -46,7 +47,8 @@ publicRouter.get('/products', async (_req, res) => { res.json(await all('product
 publicRouter.get('/branches', async (_req, res) => { res.json(await all('branches')); });
 publicRouter.get('/blogs', async (_req, res) => { res.json(await all('blogs')); });
 publicRouter.get('/team', async (_req, res) => { res.json(await all('team_members')); });
+publicRouter.get('/gallery', async (_req, res) => { res.json(await all('gallery')); });
 publicRouter.get('/bootstrap', async (_req, res) => {
-  const [products, branches, blogs, team] = await Promise.all([all('products'), all('branches'), all('blogs'), all('team_members')]);
-  res.json({ products, branches, blogs, team });
+  const [products, branches, blogs, team, gallery] = await Promise.all([all('products'), all('branches'), all('blogs'), all('team_members'), all('gallery')]);
+  res.json({ products, branches, blogs, team, gallery });
 });

@@ -369,6 +369,7 @@ for (const [routePath, table, type] of [
   ['branches', 'branches', 'branch'],
   ['blogs', 'blogs', 'blog'],
   ['team', 'team_members', 'team'],
+  ['gallery', 'gallery', 'gallery'],
 ]) {
   const c = crud(table, type);
   adminRouter.get(`/${routePath}`, c.list);

@@ -31,7 +31,7 @@ Full-stack Vite + React + TypeScript + Tailwind frontend with a Node/Express bac
    SMTP_FROM="Kaffiika Animal Feeds <kaffiikanimalfeeds@gmail.com>"
    FRONTEND_URL=http://127.0.0.1:5173
    ```
-3. In Supabase SQL Editor, run `server/schema.sql` to create tables/indexes (or, for an existing database, run `node scripts/apply-email-schema.mjs` to apply the email columns/table migration).
+3. In Supabase SQL Editor, run `server/schema.sql` to create tables/indexes (or, for an existing database, run `node scripts/apply-email-schema.mjs` and `node scripts/apply-gallery-schema.mjs` to apply the email and gallery migrations; both are idempotent).
 4. Ensure a Supabase Storage bucket exists (default `media`) and is public for website media reads. The server also attempts to create it on startup if missing.
 5. Start the backend API:
    ```bash
@@ -55,9 +55,9 @@ npm run preview
 ## Backend
 
 - Entry: `server/index.js`
-- Database: Direct Postgres via `DATABASE_URL` (Supabase Postgres; bypasses PostgREST schema cache) for users, orders, products, branches, blogs, team, audit logs
+- Database: Direct Postgres via `DATABASE_URL` (Supabase Postgres; bypasses PostgREST schema cache) for users, orders, products, branches, blogs, team, gallery, audit logs
 - Media: Supabase Storage bucket (`SUPABASE_STORAGE_BUCKET`, default `media`) via `POST /api/uploads`
-- Seeds default products/branches/blogs/team from `server/defaults.json` on first run
+- Seeds default products/branches/blogs/team/gallery from `server/defaults.json` on first run
 - Seeds default admin user (`ADMIN_EMAIL` / `ADMIN_DEFAULT_PASSWORD`, default `admin123`)
 
 ### Main API areas
@@ -68,7 +68,8 @@ npm run preview
 - `POST /api/email/subscribe`, `GET /api/email/confirm`, `GET|POST /api/email/unsubscribe`
 - `POST /api/admin/login`
 - `GET /api/admin/users`, `/orders`, `/logs`
-- Admin CRUD: `/api/admin/products|branches|blogs|team`
+- Admin CRUD: `/api/admin/products|branches|blogs|team|gallery`
+- Public gallery: `GET /api/gallery` (also included in `GET /api/bootstrap`)
 - `PUT /api/admin/orders/:id/status`, `DELETE /api/admin/orders/:id`
 - Email admin: `GET /api/admin/email/overview`, `POST /api/admin/email/test`, `POST /api/admin/email/broadcast`
 - `POST /api/admin/change-password`
@@ -108,8 +109,8 @@ Outgoing email is sent through Gmail SMTP as **kaffiikanimalfeeds@gmail.com** us
 
 **Database**
 
-- `server/schema.sql` includes the `verification_sent_at`, `email_opt_in`, `unsubscribe_token`, and `last_email_sent_at` columns on `users`, plus the `email_subscribers` table and indexes.
-- For an existing database, run `node scripts/apply-email-schema.mjs` once (it is idempotent and backfills unsubscribe tokens).
+- `server/schema.sql` includes the `verification_sent_at`, `email_opt_in`, `unsubscribe_token`, and `last_email_sent_at` columns on `users`, the `email_subscribers` table/indexes, and the `gallery` table.
+- For an existing database, run `node scripts/apply-email-schema.mjs` once (it is idempotent and backfills unsubscribe tokens) and `node scripts/apply-gallery-schema.mjs` (idempotent; creates and seeds the gallery table if empty).
 
 ## Google sign-in setup
 
@@ -119,7 +120,7 @@ Set `VITE_GOOGLE_CLIENT_ID` (frontend) and `GOOGLE_CLIENT_ID` (backend verificat
 
 - Admin dashboard: `/admin`
 - Backend-authenticated admin login
-- Manages products, branches, blogs, team, users, orders
+- Manages products, branches, blogs, photo gallery (photo, title, description, activity), team, users, orders
 - System activity logs replace reset-defaults/lock controls
 
 ## Single deployment (frontend + backend together)

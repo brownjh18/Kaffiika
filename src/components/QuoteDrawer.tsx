@@ -195,15 +195,12 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#061A36]/70 backdrop-blur-xs"
-      onClick={onClose}
+      role="dialog"
+      aria-label="Farm Feed Order & Wholesale Quote"
+      className="absolute right-[-3.5rem] lg:right-0 top-full mt-2 z-[60] w-[min(calc(100vw-1.5rem),32rem)] max-h-[calc(100vh-10rem)] bg-[#F4F7FB] text-[#0A1E3C] flex flex-col shadow-2xl border border-sky-200 rounded-2xl overflow-hidden"
     >
-      <div
-        className="w-full max-w-lg bg-[#F4F7FB] text-[#0A1E3C] h-full flex flex-col shadow-2xl border-l border-sky-200"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header */}
-        <div className="px-6 py-4 bg-[#061A36] text-white flex items-center justify-between border-b border-sky-400/20">
+        <div className="px-5 sm:px-6 py-4 bg-[#061A36] text-white flex items-center justify-between gap-3 border-b border-sky-400/20 shrink-0">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-5 h-5 text-[#F59E0B]" />
             <div>
@@ -226,7 +223,7 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
           {submittedOrderRef ? (
             <div className="bg-white rounded-2xl p-6 border border-[#065AA7]/30 text-center space-y-4 my-6 shadow-sm">
               <div className="w-14 h-14 rounded-full bg-sky-100 text-[#065AA7] flex items-center justify-center mx-auto">
@@ -534,7 +531,6 @@ export const QuoteDrawer: React.FC<QuoteDrawerProps> = ({
             </>
           )}
         </div>
-      </div>
     </div>
   );
 };

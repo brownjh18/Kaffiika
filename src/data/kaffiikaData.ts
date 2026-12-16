@@ -75,6 +75,16 @@ export interface TeamMember {
   photoUrl: string;
 }
 
+export interface GalleryItem {
+  id: string;
+  url: string;
+  title: string;
+  description: string;
+  activity: string;
+  /** Legacy field kept optional for older stored gallery records. */
+  category?: string;
+}
+
 export interface Testimonial {
   id: string;
   name: string;
@@ -226,45 +236,59 @@ export const KAFFIIKA_ASSETS = {
       id: 'gal-1',
       url: '/kaffiika-media/public/assets/frontend/images/gallery/one.jpg',
       title: 'Kaffiika Farmer Training & Workshop Session',
-      category: 'Farmer Training',
+      activity: 'Farmer Training',
+      description:
+        'Poultry and livestock farmers attending a practical Kaffiika training workshop on feed management, biosecurity and flock performance.',
     },
     {
       id: 'gal-2',
       url: '/kaffiika-media/public/assets/frontend/images/gallery/two.jpg',
       title: 'Poultry & Livestock Feed Formulation Advisory',
-      category: 'Field Support',
+      activity: 'Field Support',
+      description:
+        'Kaffiika technical staff advising a farmer on balanced ration formulation and feed mixing for stronger poultry and livestock yields.',
     },
     {
       id: 'gal-3',
       url: '/kaffiika-media/public/assets/frontend/images/gallery/three.jpg',
       title: 'Koudijs × Kaffiika Technical Seminar',
-      category: 'Partnership',
+      activity: 'Partnership',
+      description:
+        'Koudijs and Kaffiika specialists sharing Dutch animal nutrition expertise with Ugandan farmers and feed distributors.',
     },
     {
       id: 'gal-4',
       url: '/kaffiika-media/public/assets/frontend/images/gallery/four.jpg',
       title: 'Commercial Farm Visit & Ration Inspection',
-      category: 'On-Farm Visit',
+      activity: 'On-Farm Visit',
+      description:
+        'A commercial farm visit to inspect ration quality, feeding practice and flock performance together with the farm team.',
     },
     {
       id: 'gal-5',
       url: '/kaffiika-media/public/assets/frontend/images/gallery/five.jpg',
       title: 'Regional Branch Stock & Distribution Dispatch',
-      category: 'Distribution',
+      activity: 'Distribution',
+      description:
+        'Feed stock being checked and dispatched from a Kaffiika regional branch to nearby farms and agro-dealers.',
     },
     {
       id: 'gal-6',
       url: '/kaffiika-media/public/assets/frontend/images/gallery/six.jpg',
       title: 'Ugandan Poultry & Piggery Producers Engagement',
-      category: 'Community',
+      activity: 'Community',
+      description:
+        'Engaging Ugandan poultry and piggery producers on practical feeding solutions and sustainable farm business growth.',
     },
     {
       id: 'gal-7',
       url: '/kaffiika-media/public/assets/frontend/images/gallery/seven.jpg',
       title: 'Kaffiika Animal Feeds Quality Assurance Team',
-      category: 'Operations',
+      activity: 'Operations',
+      description:
+        'The Kaffiika quality assurance team ensuring every feed batch meets consistent nutritional and safety standards.',
     },
-  ],
+  ] as GalleryItem[],
   educationalVideos: [
     {
       id: 'vid-1',

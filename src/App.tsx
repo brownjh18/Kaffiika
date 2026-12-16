@@ -31,6 +31,7 @@ import {
   Product,
   Branch,
   BlogPost,
+  GalleryItem,
   CustomerOrder,
   PageRoute,
 } from './data/kaffiikaData';
@@ -132,6 +133,7 @@ export function App() {
   const [productsReady, setProductsReady] = useState(false);
   const [branches, setBranches] = useState<Branch[]>(BRANCHES);
   const [blogs, setBlogs] = useState<BlogPost[]>(BLOG_POSTS);
+  const [gallery, setGallery] = useState<GalleryItem[]>(KAFFIIKA_ASSETS.gallery);
   const [team, setTeam] = useState<TeamMember[]>(TEAM_MEMBERS);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
 
@@ -155,6 +157,7 @@ export function App() {
           );
         }
         if (Array.isArray(data.blogs)) setBlogs(data.blogs);
+        if (Array.isArray(data.gallery)) setGallery(data.gallery);
         if (Array.isArray(data.team)) setTeam(data.team);
       } catch (e) {
         console.warn('Bootstrap API unavailable, using static defaults', e);
@@ -206,6 +209,7 @@ export function App() {
     null
   );
   const [isQuoteDrawerOpen, setIsQuoteDrawerOpen] = useState<boolean>(false);
+  const quotePopoverRef = useRef<HTMLDivElement | null>(null);
   const [quoteItems, setQuoteItems] = useState<QuoteItem[]>([]);
   const adminSignedIn = !!currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin' || String(currentUser.email || '').toLowerCase() === 'brownjh18@gmail.com');
   useEffect(() => {
@@ -256,6 +260,26 @@ export function App() {
     document.addEventListener('touchstart', onDocClick);
     return () => { document.removeEventListener('mousedown', onDocClick); document.removeEventListener('touchstart', onDocClick); };
   }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    if (!isQuoteDrawerOpen) return;
+    const onDocPointer = (e: MouseEvent | TouchEvent) => {
+      if (quotePopoverRef.current && !quotePopoverRef.current.contains(e.target as Node)) {
+        setIsQuoteDrawerOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsQuoteDrawerOpen(false);
+    };
+    document.addEventListener('mousedown', onDocPointer);
+    document.addEventListener('touchstart', onDocPointer);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocPointer);
+      document.removeEventListener('touchstart', onDocPointer);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isQuoteDrawerOpen]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -570,6 +594,19 @@ export function App() {
     void api.adminDelete('blogs', blogId).catch(console.error);
   };
 
+  const handleAddGalleryItem = (newItem: GalleryItem) => {
+    setGallery((prev) => [newItem, ...prev]);
+    void api.adminUpsert('gallery', newItem).catch(console.error);
+  };
+  const handleUpdateGalleryItem = (updated: GalleryItem) => {
+    setGallery((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+    void api.adminUpsert('gallery', updated).catch(console.error);
+  };
+  const handleDeleteGalleryItem = (galleryId: string) => {
+    setGallery((prev) => prev.filter((g) => g.id !== galleryId));
+    void api.adminDelete('gallery', galleryId).catch(console.error);
+  };
+
   const handleUpdateTeamMember = (updated: TeamMember) => {
     setTeam((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
     void api.adminUpsert('team', updated).catch(console.error);
@@ -587,6 +624,7 @@ export function App() {
     setProducts(PRODUCTS);
     setBranches(BRANCHES);
     setBlogs(BLOG_POSTS);
+    setGallery(KAFFIIKA_ASSETS.gallery);
     setOrders(INITIAL_ORDERS);
     setTeam(TEAM_MEMBERS);
     localStorage.removeItem('kaffiika_products_v2');
@@ -792,20 +830,42 @@ export function App() {
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => setIsQuoteDrawerOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
-            >
-              <ShoppingBag className="w-4 h-4 text-[#F59E0B]" />
-              <span className="hidden sm:inline">Order Quote</span>
-              <span className="font-mono-tech text-xs px-2 py-0.5 rounded-md bg-white/15 text-white">
-                {totalQuoteBags}
-              </span>
-              <span className="hidden md:inline font-mono-tech text-xs text-[#F59E0B] border-l border-white/20 pl-2">
-                UGX {totalQuoteUgx.toLocaleString()}
-              </span>
-            </button>
+            <div className="relative" ref={quotePopoverRef}>
+              <button
+                type="button"
+                onClick={() => setIsQuoteDrawerOpen((v) => !v)}
+                aria-haspopup="dialog"
+                aria-expanded={isQuoteDrawerOpen}
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
+              >
+                <ShoppingBag className="w-4 h-4 text-[#F59E0B]" />
+                <span className="hidden sm:inline">Order Quote</span>
+                <span className="font-mono-tech text-xs px-2 py-0.5 rounded-md bg-white/15 text-white">
+                  {totalQuoteBags}
+                </span>
+                <span className="hidden md:inline font-mono-tech text-xs text-[#F59E0B] border-l border-white/20 pl-2">
+                  UGX {totalQuoteUgx.toLocaleString()}
+                </span>
+              </button>
+
+              <QuoteDrawer
+                isOpen={isQuoteDrawerOpen}
+                onClose={() => setIsQuoteDrawerOpen(false)}
+                items={liveQuoteItems}
+                branches={branches}
+                onUpdateQuantity={handleUpdateQuoteQty}
+                onRemoveItem={handleRemoveQuoteItem}
+                onClearItems={() => setQuoteItems([])}
+                selectedBranchId={selectedBranchId}
+                onSelectBranch={setSelectedBranchId}
+                onCreateOrder={handleCreateOrder}
+                onPayWithMobileMoney={handlePayWithMobileMoney}
+                onOpenProfile={() => setIsProfileModalOpen(true)}
+                onNavigate={handleNavigate}
+                currentUser={currentUser}
+                productCount={products.length}
+              />
+            </div>
 
             <div className="relative lg:hidden" ref={mobileMenuRef}>
               <button
@@ -944,7 +1004,7 @@ export function App() {
         )}
 
         {currentPage === '/media-gallery' && (
-          <MediaBlogPage blogs={blogs} onNavigate={handleNavigate} />
+          <MediaBlogPage blogs={blogs} gallery={gallery} onNavigate={handleNavigate} />
         )}
 
         {currentPage === '/contact' && (
@@ -964,6 +1024,7 @@ export function App() {
             products={products}
             branches={branches}
             blogs={blogs}
+            gallery={gallery}
             orders={orders}
             team={team}
             onUpdateProduct={handleUpdateProduct}
@@ -977,6 +1038,9 @@ export function App() {
             onAddBlog={handleAddBlog}
             onUpdateBlog={handleUpdateBlog}
             onDeleteBlog={handleDeleteBlog}
+            onAddGalleryItem={handleAddGalleryItem}
+            onUpdateGalleryItem={handleUpdateGalleryItem}
+            onDeleteGalleryItem={handleDeleteGalleryItem}
             onUpdateTeamMember={handleUpdateTeamMember}
             onAddTeamMember={handleAddTeamMember}
             onDeleteTeamMember={handleDeleteTeamMember}
@@ -1154,8 +1218,9 @@ export function App() {
       )}
 
       {/* ==================== FLOATING WHATSAPP & TOAST NOTIFICATION ==================== */}
+      {/* Floating buttons are lifted above the bottom-right Netlify badge. */}
       {toastMessage && (
-        <div className={`fixed ${currentPage === '/admin' ? 'bottom-40 md:bottom-20' : adminSignedIn ? 'bottom-36' : 'bottom-20'} right-5 z-50 bg-[#061A36] text-white px-4 py-3 rounded-xl shadow-2xl border-2 border-[#F59E0B] flex items-center gap-2.5 text-xs sm:text-sm font-bold animate-bounce`}>
+        <div className={`fixed ${currentPage === '/admin' ? 'bottom-40 md:bottom-36' : adminSignedIn ? 'bottom-52' : 'bottom-36'} right-5 z-50 bg-[#061A36] text-white px-4 py-3 rounded-xl shadow-2xl border-2 border-[#F59E0B] flex items-center gap-2.5 text-xs sm:text-sm font-bold animate-bounce`}>
           <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -1165,7 +1230,7 @@ export function App() {
         <a
           href="/admin"
           onClick={(e) => { e.preventDefault(); handleNavigate('/admin'); }}
-          className="fixed bottom-20 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#061A36] hover:bg-[#0A1E3C] text-white font-bold text-xs sm:text-sm shadow-xl border-2 border-[#F59E0B]/40 transition-transform hover:scale-105"
+          className="fixed bottom-36 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#061A36] hover:bg-[#0A1E3C] text-white font-bold text-xs sm:text-sm shadow-xl border-2 border-[#F59E0B]/40 transition-transform hover:scale-105"
           title="Back to Admin Dashboard"
         >
           <LayoutDashboard className="w-4 h-4 text-[#F59E0B]" />
@@ -1178,7 +1243,7 @@ export function App() {
         )}`}
         target="_blank"
         rel="noopener noreferrer"
-        className={`fixed ${currentPage === '/admin' ? 'bottom-24 md:bottom-5' : 'bottom-5'} right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#065AA7] hover:bg-[#0284C7] text-white font-bold text-xs sm:text-sm shadow-xl border-2 border-white/25 transition-transform hover:scale-105`}
+        className={`fixed ${currentPage === '/admin' ? 'bottom-24 md:bottom-20' : 'bottom-20'} right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#065AA7] hover:bg-[#0284C7] text-white font-bold text-xs sm:text-sm shadow-xl border-2 border-white/25 transition-transform hover:scale-105`}
       >
         <MessageCircle className="w-4 h-4 text-[#F59E0B]" />
         <span>WhatsApp Sales Desk</span>
@@ -1189,24 +1254,6 @@ export function App() {
         product={activeModalProduct}
         onClose={() => setActiveModalProduct(null)}
         onAddToQuote={handleAddToQuote}
-      />
-
-      <QuoteDrawer
-        isOpen={isQuoteDrawerOpen}
-        onClose={() => setIsQuoteDrawerOpen(false)}
-        items={liveQuoteItems}
-        branches={branches}
-        onUpdateQuantity={handleUpdateQuoteQty}
-        onRemoveItem={handleRemoveQuoteItem}
-        onClearItems={() => setQuoteItems([])}
-        selectedBranchId={selectedBranchId}
-        onSelectBranch={setSelectedBranchId}
-        onCreateOrder={handleCreateOrder}
-        onPayWithMobileMoney={handlePayWithMobileMoney}
-        onOpenProfile={() => setIsProfileModalOpen(true)}
-        onNavigate={handleNavigate}
-        currentUser={currentUser}
-        productCount={products.length}
       />
 
       <AuthModal

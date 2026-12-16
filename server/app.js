@@ -32,7 +32,7 @@ export async function ensureSeeded() {
         const defaultsPath = candidates.find((p) => fs.existsSync(p));
         if (defaultsPath) {
           const d = JSON.parse(fs.readFileSync(defaultsPath, 'utf8'));
-          await seedDefaults({ products: d.PRODUCTS || [], branches: d.BRANCHES || [], blogs: d.BLOG_POSTS || [], team: d.TEAM_MEMBERS || [] });
+          await seedDefaults({ products: d.PRODUCTS || [], branches: d.BRANCHES || [], blogs: d.BLOG_POSTS || [], team: d.TEAM_MEMBERS || [], gallery: d.GALLERY || [] });
         } else {
           await seedDefaults({});
         }
@@ -60,7 +60,7 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/health/db', async (_req, res) => {
   const checks = {};
-  for (const t of ['users', 'products', 'branches', 'blogs', 'team_members', 'orders', 'audit_logs', 'email_subscribers']) {
+  for (const t of ['users', 'products', 'branches', 'blogs', 'team_members', 'gallery', 'orders', 'audit_logs', 'email_subscribers']) {
     const { error, count } = await supabase.from(t).select('*', { count: 'exact', head: true });
     checks[t] = error ? { ok: false, message: error.message, code: error.code, details: error.details, hint: error.hint } : { ok: true, count };
   }

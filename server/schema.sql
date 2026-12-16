@@ -64,6 +64,12 @@ create table if not exists public.team_members (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.gallery (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.orders (
   id text primary key,
   user_id text references public.users(id) on delete set null,

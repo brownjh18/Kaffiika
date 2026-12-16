@@ -194,7 +194,7 @@ async function tableCount(table) {
   return count || 0;
 }
 
-export async function seedDefaults({ products = [], branches = [], blogs = [], team = [] } = {}) {
+export async function seedDefaults({ products = [], branches = [], blogs = [], team = [], gallery = [] } = {}) {
   const t = nowIso();
   try {
     if ((await tableCount('products')) === 0 && products.length) {
@@ -208,6 +208,9 @@ export async function seedDefaults({ products = [], branches = [], blogs = [], t
     }
     if ((await tableCount('team_members')) === 0 && team.length) {
       await supabase.from('team_members').upsert(team.map((m) => ({ id: m.id, data: m, updated_at: t })));
+    }
+    if ((await tableCount('gallery')) === 0 && gallery.length) {
+      await supabase.from('gallery').upsert(gallery.map((g) => ({ id: g.id, data: g, updated_at: t })));
     }
 
     const adminEmail = (process.env.ADMIN_EMAIL || 'admin@kaffiikafeeds.com').toLowerCase();

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   BlogPost,
+  GalleryItem,
   KAFFIIKA_ASSETS,
   PageRoute,
 } from '../data/kaffiikaData';
@@ -22,11 +23,13 @@ import { api } from '../lib/api';
 
 interface MediaBlogPageProps {
   blogs: BlogPost[];
+  gallery: GalleryItem[];
   onNavigate: (page: PageRoute) => void;
 }
 
 export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
   blogs,
+  gallery,
   onNavigate,
 }) => {
   const [activeTab, setActiveTab] = useState<'all' | 'blogs' | 'videos' | 'gallery'>(
@@ -35,7 +38,8 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
   const [lightboxImage, setLightboxImage] = useState<{
     url: string;
     title: string;
-    category: string;
+    description?: string;
+    activity: string;
   } | null>(null);
   const [subscribeEmail, setSubscribeEmail] = useState('');
   const [subscribeBusy, setSubscribeBusy] = useState(false);
@@ -83,7 +87,7 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
             },
             {
               id: 'gallery',
-              label: `Photo Gallery (${KAFFIIKA_ASSETS.gallery.length})`,
+              label: `Photo Gallery (${gallery.length})`,
               icon: ImageIcon,
             },
           ].map((tab) => {
@@ -299,29 +303,50 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-              {KAFFIIKA_ASSETS.gallery.map((img) => (
-                <div
-                  key={img.id}
-                  onClick={() => setLightboxImage(img)}
-                  className="group relative h-60 rounded-2xl overflow-hidden border border-sky-200 bg-white shadow-xs cursor-pointer"
-                >
-                  <img
-                    src={img.url}
-                    alt={img.title}
-                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#061A36]/90 via-transparent to-transparent opacity-90 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4">
-                    <span className="text-[10px] font-mono-tech uppercase text-[#F59E0B] font-bold">
-                      {img.category}
-                    </span>
-                    <h4 className="text-sm font-bold text-white leading-snug mt-0.5">
-                      {img.title}
-                    </h4>
-                  </div>
-                </div>
-              ))}
-            </div>
+            {gallery.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-sky-200 p-10 text-center text-sm text-slate-500">
+                No gallery photos have been published yet. Please check back soon.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+                {gallery.map((img) => {
+                  const activity = img.activity || img.category || 'Gallery';
+                  return (
+                    <div
+                      key={img.id}
+                      onClick={() =>
+                        setLightboxImage({
+                          url: img.url,
+                          title: img.title,
+                          description: img.description,
+                          activity,
+                        })
+                      }
+                      className="group relative h-64 rounded-2xl overflow-hidden border border-sky-200 bg-white shadow-xs cursor-pointer"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.title}
+                        className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#061A36]/95 via-[#061A36]/25 to-transparent opacity-95 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4">
+                        <span className="self-start text-[10px] font-mono-tech uppercase text-[#061A36] bg-[#F59E0B] px-2 py-0.5 rounded font-bold">
+                          {activity}
+                        </span>
+                        <h4 className="text-sm font-bold text-white leading-snug mt-1.5">
+                          {img.title}
+                        </h4>
+                        {img.description && (
+                          <p className="text-[11px] text-sky-100 leading-snug mt-1 line-clamp-2">
+                            {img.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         )}
       </div>
@@ -336,10 +361,10 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
             className="max-w-3xl w-full bg-white rounded-2xl overflow-hidden border border-sky-200 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 bg-[#061A36] text-white flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-[#061A36] text-white flex items-center justify-between gap-3">
               <div>
                 <span className="text-xs font-mono-tech text-[#F59E0B] uppercase font-bold">
-                  {lightboxImage.category}
+                  {lightboxImage.activity}
                 </span>
                 <h4 className="text-sm font-bold text-white">
                   {lightboxImage.title}
@@ -348,7 +373,7 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
               <button
                 type="button"
                 onClick={() => setLightboxImage(null)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -356,8 +381,18 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
             <img
               src={lightboxImage.url}
               alt={lightboxImage.title}
-              className="w-full max-h-[75vh] object-contain bg-black"
+              className="w-full max-h-[65vh] object-contain bg-black"
             />
+            {lightboxImage.description && (
+              <div className="px-5 py-4 border-t border-sky-100 bg-white">
+                <div className="text-[10px] font-mono-tech font-bold uppercase tracking-wider text-[#065AA7] mb-1">
+                  Activity: {lightboxImage.activity}
+                </div>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {lightboxImage.description}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

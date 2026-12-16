@@ -11,6 +11,9 @@ import {
   Calendar,
   Award,
   BookOpen,
+  Handshake,
+  Network,
+  Stethoscope,
 } from 'lucide-react';
 import {
   Product,
@@ -216,47 +219,47 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               {
-                icon: KAFFIIKA_ASSETS.services[0],
+                Icon: Award,
                 title: 'Active Since 2006',
                 desc: '20 years of proven Ugandan poultry & livestock nutrition expertise',
               },
               {
-                icon: KAFFIIKA_ASSETS.services[1],
+                Icon: Handshake,
                 title: 'Main Koudijs Supplier',
                 desc: 'Authentic Dutch concentrates, Galdus prestarter & specialty premixes',
               },
               {
-                icon: KAFFIIKA_ASSETS.services[2],
+                Icon: Network,
                 title: 'Branch Network',
                 desc: 'Direct support and distribution from our head office and branches across Uganda',
               },
               {
-                icon: KAFFIIKA_ASSETS.services[3],
+                Icon: Stethoscope,
                 title: 'Free Technical Support',
                 desc: 'On-farm ration formulation, workshops & veterinary backstopping',
               },
-            ].map((srv, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-4 p-4 rounded-2xl bg-[#F4F7FB] border border-sky-200/80"
-              >
-                <div className="w-12 h-12 rounded-xl bg-[#065AA7] flex items-center justify-center shrink-0 p-2.5 shadow-xs">
-                  <img
-                    src={srv.icon}
-                    alt={srv.title}
-                    className="w-full h-full object-contain brightness-0 invert"
-                  />
+            ].map((srv, i) => {
+              const Icon = srv.Icon;
+              return (
+                <div
+                  key={i}
+                  className="flex items-center gap-4 p-4 rounded-2xl bg-[#F4F7FB] border border-sky-200/80 hover:border-[#065AA7]/30 hover:shadow-xs transition-all"
+                >
+                  <div className="relative w-12 h-12 rounded-xl bg-gradient-to-br from-[#065AA7] to-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-sm ring-4 ring-[#E6EFF8]">
+                    <Icon className="w-6 h-6" strokeWidth={2} aria-hidden="true" />
+                    <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#F59E0B] border-2 border-[#F4F7FB]" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm sm:text-base text-[#0A1E3C]">
+                      {srv.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-snug">
+                      {srv.desc}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-bold text-sm sm:text-base text-[#0A1E3C]">
-                    {srv.title}
-                  </h3>
-                  <p className="text-xs text-slate-600 mt-0.5 leading-snug">
-                    {srv.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
