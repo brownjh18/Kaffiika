@@ -1,4 +1,5 @@
 import { withPriceList } from './priceList2026';
+import blogPosts from './blogPosts.json';
 
 export type FeedCategory =
   | 'All'
@@ -116,6 +117,8 @@ export interface BlogPost {
   videoUrl?: string;
   location?: string;
   contacts?: string[];
+  linkUrl?: string;
+  linkLabel?: string;
   content: string[];
 }
 
@@ -1559,53 +1562,7 @@ export const SPECIES_GUIDES: SpeciesGuide[] = [
   },
 ];
 
-export const BLOG_POSTS: BlogPost[] = [
-  {
-    id: 'black-friday-sales',
-    title: 'Black Friday Sales',
-    date: 'Wed, Nov 2022',
-    author: 'Admin',
-    category: 'Seasonal Promotions',
-    summary:
-      'Black Friday Sales across Kaffiika Animal Feeds branches! Enjoy special discounts on poultry, piggery, dairy, and fish feeds.',
-    imageUrl: '/kaffiika-media/public/uploads/news/post_202211161158198789.jpg',
-    content: [
-      'Kaffiika Animal Feeds rewards loyal Ugandan farmers with annual Black Friday Sales and seasonal bulk discounts across all our branches.',
-      'Stock up on Koudijs Layer Concentrates (KLC 20, KLC 10, KLC 5), Broiler Concentrates (KBC 35/30), Piglet Concentrates (KPLC20, Knursemeal), and Extruded Tilapia & Catfish Feeds at special promotional prices.',
-    ],
-  },
-  {
-    id: 'jinja-training',
-    title: 'Poultry and Piggery Training in Jinja',
-    date: 'Mon, Apr 2022',
-    author: 'Admin',
-    category: 'Farmer Training',
-    summary:
-      'JINJA GET READY! For a poultry and piggery training in Jinja. FREE ENTRY at Jinja City Town Hall (9:00am). Theme: Focusing on Efficient Feeding and Modern Practices for Best Technical Results.',
-    imageUrl: '/kaffiika-media/public/uploads/news/post_20220418163035235.jpg',
-    location: 'Jinja City Town Hall • Date: 30th April 2022 • Time: 9:00am',
-    contacts: ['+256 755 247149'],
-    content: [
-      'JINJA GET READY!!! For a poultry and piggery training in Jinja. FREE ENTRY.',
-      'Theme: FOCUSING ON EFFICIENT FEEDING AND MODERN PRACTICES FOR BEST TECHNICAL RESULTS.',
-      'Hosted at Jinja City Town Hall starting at 9:00am. Call +256 755 247149 for seminar inquiries and upcoming regional farmer trainings.',
-    ],
-  },
-  {
-    id: 'we-secure-the-future',
-    title: 'We Secure the Future',
-    date: 'Thu, Mar 2022',
-    author: 'Admin',
-    category: 'Koudijs Partnership',
-    summary:
-      'You can secure your future with Koudijs Nutritional Feeds — precision Dutch livestock nutrition available at all Kaffiika branches.',
-    imageUrl: '/kaffiika-media/public/uploads/news/post_202203311429587258.jpg',
-    content: [
-      'You can secure your future with Koudijs Nutritional Feeds. As the main supplier of Koudijs products in Uganda, Kaffiika Animal Feeds empowers commercial and smallholder farmers to achieve predictable high yields.',
-      'By combining Koudijs concentrates with locally available maize and maize bran, farmers dramatically reduce feed cost per kilogram of meat, milk, and eggs while maintaining international nutritional standards.',
-    ],
-  },
-];
+export const BLOG_POSTS: BlogPost[] = blogPosts as BlogPost[];
 
 export interface RationPreset {
   id: string;

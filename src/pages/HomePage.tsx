@@ -530,10 +530,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <span className="text-xs font-mono-tech font-bold uppercase tracking-widest text-[#065AA7]">
-              FARMER TRAININGS & UPDATES
+              NEWS, PRICE UPDATES & GREETINGS
             </span>
             <h2 className="text-3xl font-bold text-[#0A1E3C] mt-1">
-              Latest Blog & Farmer Workshops
+              Latest News & Updates
             </h2>
           </div>
           <a

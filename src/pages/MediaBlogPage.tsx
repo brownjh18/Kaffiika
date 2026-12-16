@@ -7,6 +7,7 @@ import {
   BookOpen,
   X,
   Phone,
+  ExternalLink,
 } from 'lucide-react';
 import {
   BlogPost,
@@ -37,7 +38,7 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
     <div className="min-h-screen bg-[#F4F7FB]">
       <PageHeaderBanner
         title="Blogs, Educational Videos & Farm Gallery"
-        subtitle="Stay updated with Kaffiika Animal Feeds farmer trainings in Jinja and across Uganda, watch educational feeding videos, and explore our field photo gallery."
+        subtitle="Stay updated with the latest Kaffiika Animal Feeds news, price updates and seasonal greetings, watch educational feeding videos, and explore our field photo gallery."
         currentPage="/media-gallery"
         badgeText="BLOGS • EDUCATIONAL VIDEOS • PHOTO GALLERY"
         onNavigate={onNavigate}
@@ -48,7 +49,7 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
         <div className="flex flex-wrap items-center gap-2.5 bg-white p-3 rounded-2xl border border-sky-200 shadow-2xs">
           {[
             { id: 'all', label: 'All Media & News', icon: BookOpen },
-            { id: 'blogs', label: `Blogs & Trainings (${blogs.length})`, icon: Calendar },
+            { id: 'blogs', label: `News & Blogs (${blogs.length})`, icon: Calendar },
             {
               id: 'videos',
               label: `Educational Videos (${KAFFIIKA_ASSETS.educationalVideos.length})`,
@@ -85,10 +86,10 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
           <section className="space-y-6">
             <div>
               <span className="text-xs font-mono-tech uppercase tracking-wider text-[#065AA7] font-bold">
-                OFFICIAL KAFFIIKA BLOGS
+                OFFICIAL KAFFIIKA NEWS & BLOGS
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#0A1E3C]">
-                Latest Blogs, Farmer Trainings & Seasonal Promotions
+                Latest News, Price Updates & Seasonal Greetings
               </h2>
             </div>
 
@@ -139,13 +140,24 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
                           <p key={idx}>{para}</p>
                         ))}
                       </div>
+                      {post.linkUrl && (
+                        <a
+                          href={post.linkUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold transition-colors"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>{post.linkLabel || 'Learn more'}</span>
+                        </a>
+                      )}
                     </div>
                   </div>
 
                   {post.contacts && (
                     <div className="px-6 pb-5 pt-3 border-t border-sky-100">
                       <div className="text-xs font-bold text-[#0A1E3C] mb-1.5">
-                        Training Inquiries:
+                        Contact Us:
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {post.contacts.map((c) => (

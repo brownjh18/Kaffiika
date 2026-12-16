@@ -340,11 +340,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   // Blog Management State
   const [newBlogForm, setNewBlogForm] = useState({
     title: '',
-    category: 'Farmer Training',
+    category: 'News',
     summary: '',
     location: '',
-    imageUrl: '/kaffiika-media/public/uploads/news/post_20220418163035235.jpg',
+    imageUrl: '/kaffiika-media/public/uploads/images/default.jpg',
     videoUrl: '',
+    linkUrl: '',
+    linkLabel: '',
     content: '',
   });
 
@@ -469,6 +471,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       location: newBlogForm.location || undefined,
       imageUrl: newBlogForm.imageUrl,
       videoUrl: newBlogForm.videoUrl || undefined,
+      linkUrl: newBlogForm.linkUrl || undefined,
+      linkLabel: newBlogForm.linkLabel || undefined,
       content: newBlogForm.content
         .split('\n')
         .filter((l) => l.trim().length > 0),
@@ -476,12 +480,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     onAddBlog(created);
     setNewBlogForm({
       title: '',
-      category: 'Farmer Training',
+      category: 'News',
       summary: '',
       location: '',
-      imageUrl:
-        '/kaffiika-media/public/uploads/news/post_20220418163035235.jpg',
+      imageUrl: '/kaffiika-media/public/uploads/images/default.jpg',
       videoUrl: '',
+      linkUrl: '',
+      linkLabel: '',
       content: '',
     });
     notify(`Published blog post: ${created.title}`);
@@ -510,7 +515,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     ]},
     { id: 'catalog', label: 'Catalog', icon: Package, items: [
       { id: 'products', label: `Products (${products.length})`, icon: Package },
-      { id: 'blogs', label: `Blogs & Trainings (${blogs.length})`, icon: FileText },
+      { id: 'blogs', label: `News & Blogs (${blogs.length})`, icon: FileText },
     ]},
     { id: 'operations', label: 'Operations', icon: ShoppingBag, items: [
       { id: 'orders', label: `Orders (${adminOrders.length})`, icon: ShoppingBag, badge: pendingOrdersCount > 0 ? `${pendingOrdersCount}` : undefined },
@@ -1479,7 +1484,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="absolute inset-0 bg-black/40" />
                 <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl p-6 border border-sky-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-bold text-[#0A1E3C]">Edit Blog / Training</h3>
+                    <h3 className="text-lg font-bold text-[#0A1E3C]">Edit Blog Post</h3>
                     <button type="button" onClick={() => setEditingBlog(null)} className="p-1.5 rounded-lg bg-slate-100 text-slate-600 cursor-pointer"><X className="w-4 h-4" /></button>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1499,6 +1504,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       {editingBlog.imageUrl ? <img src={editingBlog.imageUrl} alt="" className="mt-3 w-full max-w-[220px] h-28 rounded-xl object-cover border border-sky-200" /> : <div className="mt-3 w-full max-w-[220px] h-28 rounded-xl border-2 border-dashed border-sky-200 bg-[#F4F7FB] flex items-center justify-center text-[11px] text-slate-400">No image</div>}
                     </div>
                     <div className="sm:col-span-2"><label className="block text-xs font-bold text-slate-600 mb-1">Video URL (optional)</label><input value={editingBlog.videoUrl || ''} onChange={(e)=>setEditingBlog({...editingBlog, videoUrl:e.target.value})} className="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" placeholder="https://..." /></div>
+                    <div className="sm:col-span-2"><label className="block text-xs font-bold text-slate-600 mb-1">Link URL (optional)</label><input value={editingBlog.linkUrl || ''} onChange={(e)=>setEditingBlog({...editingBlog, linkUrl:e.target.value})} className="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" placeholder="https://..." /></div>
+                    <div className="sm:col-span-2"><label className="block text-xs font-bold text-slate-600 mb-1">Link Button Label (optional)</label><input value={editingBlog.linkLabel || ''} onChange={(e)=>setEditingBlog({...editingBlog, linkLabel:e.target.value})} className="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" placeholder="Read more" /></div>
                     <div className="sm:col-span-2"><label className="block text-xs font-bold text-slate-600 mb-1">Content (one paragraph per line)</label><textarea rows={5} value={(editingBlog.content || []).join('\n')} onChange={(e)=>setEditingBlog({...editingBlog, content:e.target.value.split('\n').filter(l=>l.trim().length>0)})} className="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" /></div>
                   </div>
                   <div className="mt-5 flex justify-end gap-2">
@@ -1510,15 +1517,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             )}
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-xl font-bold text-[#0A1E3C]">Blogs & Trainings ({blogs.length})</h3>
-              <button type="button" onClick={() => setIsAddingBlog(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer"><Plus className="w-4 h-4" /> Add Blog / Training</button>
+              <h3 className="text-xl font-bold text-[#0A1E3C]">News & Blogs ({blogs.length})</h3>
+              <button type="button" onClick={() => setIsAddingBlog(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer"><Plus className="w-4 h-4" /> Add Blog Post</button>
             </div>
             {isAddingBlog && (
               <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setIsAddingBlog(false)}>
                 <div className="absolute inset-0 bg-black/40" />
                 <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl p-6 border border-sky-200 shadow-2xl" onClick={(e)=>e.stopPropagation()}>
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-bold text-[#0A1E3C]">Publish New Farmer Training or Blog Post</h3>
+                    <h3 className="text-lg font-bold text-[#0A1E3C]">Publish New Blog Post</h3>
                     <button type="button" onClick={() => setIsAddingBlog(false)} className="p-1.5 rounded-lg bg-slate-100 text-slate-600 cursor-pointer"><X className="w-4 h-4" /></button>
                   </div>
                   <form onSubmit={handleCreateBlogSubmit} className="space-y-3.5">
@@ -1585,6 +1592,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <label className="block text-xs font-bold text-slate-600 mb-1">Video (upload or URL, optional)</label>
                   <input type="file" accept="video/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setNewBlogForm({ ...newBlogForm, videoUrl: await uploadFile(f, 'blogs/videos') }); } catch (err: any) { notify(err.message || 'Upload failed'); } } }} className="w-full text-xs mb-2" />
                   <div className="flex gap-2"><input type="text" value={newBlogForm.videoUrl} onChange={(e) => setNewBlogForm({ ...newBlogForm, videoUrl: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" placeholder="Video URL (mp4/webm)" /><button type="button" onClick={() => setNewBlogForm({ ...newBlogForm, videoUrl: '' })} className="px-3 rounded-xl bg-red-50 text-red-600 text-xs font-bold cursor-pointer">Clear</button></div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Link URL (optional)</label>
+                  <input type="text" value={newBlogForm.linkUrl} onChange={(e) => setNewBlogForm({ ...newBlogForm, linkUrl: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" placeholder="https://..." />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Link Button Label (optional)</label>
+                  <input type="text" value={newBlogForm.linkLabel} onChange={(e) => setNewBlogForm({ ...newBlogForm, linkLabel: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" placeholder="Read more" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">
