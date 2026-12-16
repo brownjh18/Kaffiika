@@ -52,8 +52,11 @@ export async function requireSuperAdmin(req, res, next) {
 }
 
 export function makeId(prefix = 'id') { return `${prefix}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`; }
-export function makeVerificationCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+export function makeVerificationCode() { return String(crypto.randomInt(100000, 1000000)); }
+export function hashVerificationCode(code) { return crypto.createHash('sha256').update(String(code || '').trim()).digest('hex'); }
+export function makeSecureToken(bytes = 24) { return crypto.randomBytes(bytes).toString('hex'); }
+export function makeUnsubscribeToken() { return crypto.randomBytes(24).toString('hex'); }
 export function publicUser(u) {
   if (!u) return null;
-  return { id: u.id, name: u.name, email: u.email, provider: u.provider, photoUrl: u.photo_url || undefined, phone: u.phone || undefined, verified: !!u.verified, role: u.role, createdAt: u.created_at, updatedAt: u.updated_at };
+  return { id: u.id, name: u.name, email: u.email, provider: u.provider, photoUrl: u.photo_url || undefined, phone: u.phone || undefined, verified: !!u.verified, emailOptIn: u.email_opt_in !== false, role: u.role, createdAt: u.created_at, updatedAt: u.updated_at };
 }

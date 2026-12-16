@@ -17,6 +17,28 @@ create table if not exists public.users (
 );
 
 alter table public.users add column if not exists phone text;
+alter table public.users add column if not exists verification_sent_at bigint;
+alter table public.users add column if not exists email_opt_in boolean not null default true;
+alter table public.users add column if not exists unsubscribe_token text;
+alter table public.users add column if not exists last_email_sent_at timestamptz;
+
+create table if not exists public.email_subscribers (
+  id text primary key,
+  email text not null unique,
+  name text,
+  confirmed boolean not null default false,
+  opt_in boolean not null default true,
+  confirm_token text,
+  unsubscribe_token text,
+  created_at timestamptz not null default now(),
+  confirmed_at timestamptz,
+  last_email_sent_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_email_subscribers_confirm_token on public.email_subscribers(confirm_token);
+create index if not exists idx_email_subscribers_unsubscribe_token on public.email_subscribers(unsubscribe_token);
+create index if not exists idx_users_unsubscribe_token on public.users(unsubscribe_token);
 
 create table if not exists public.products (
   id bigint primary key,

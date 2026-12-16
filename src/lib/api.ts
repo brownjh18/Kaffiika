@@ -6,6 +6,7 @@ export type ApiUser = {
   photoUrl?: string;
   phone?: string;
   verified?: boolean;
+  emailOptIn?: boolean;
   role?: 'user' | 'admin' | 'superadmin';
 };
 
@@ -72,6 +73,7 @@ export const api = {
   google: (body: any) => request('/api/auth/google', { method: 'POST', body: JSON.stringify(body) }),
   me: () => request('/api/auth/me', { _skipAuthExpired: true } as any),
   updateProfile: (body: any) => request('/api/auth/profile', { method: 'PUT', body: JSON.stringify(body) }),
+  subscribeEmail: (body: any) => request('/api/email/subscribe', { method: 'POST', body: JSON.stringify(body) }),
   createOrder: (body: any) => request('/api/orders', { method: 'POST', body: JSON.stringify(body) }),
   initiatePesapalPayment: (body: any) => request('/api/payments/pesapal/initiate', { method: 'POST', body: JSON.stringify(body) }),
   initiateDeliveryFeePayment: (orderId: string) => request('/api/payments/pesapal/initiate-delivery-fee', { method: 'POST', body: JSON.stringify({ orderId }) }),
@@ -90,6 +92,9 @@ export const api = {
   adminUpdateOrderPayment: (id: string, body: any) => request(`/api/admin/orders/${id}/payment`, { method: 'PUT', body: JSON.stringify(body) }),
   adminUpdateOrderDelivery: (id: string, body: any) => request(`/api/admin/orders/${id}/delivery`, { method: 'PUT', body: JSON.stringify(body) }),
   adminSendOrderUpdateEmail: (id: string) => request(`/api/admin/orders/${id}/send-update`, { method: 'POST' }),
+  adminEmailOverview: () => request('/api/admin/email/overview'),
+  adminSendTestEmail: (body: any) => request('/api/admin/email/test', { method: 'POST', body: JSON.stringify(body) }),
+  adminBroadcastEmail: (body: any) => request('/api/admin/email/broadcast', { method: 'POST', body: JSON.stringify(body) }),
   adminDeleteOrder: (id: string) => request(`/api/admin/orders/${id}`, { method: 'DELETE' }),
   adminUpsert: (entity: 'products'|'branches'|'blogs'|'team', item: any) => request(`/api/admin/${entity}`, { method: 'POST', body: JSON.stringify(item) }),
   adminDelete: (entity: 'products'|'branches'|'blogs'|'team'|'users', id: string) => request(`/api/admin/${entity}/${id}`, { method: 'DELETE' }),

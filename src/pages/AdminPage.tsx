@@ -136,7 +136,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [adminUser, setAdminUser] = useState<any>(currentUser);
   const [logs, setLogs] = useState<any[]>([]);
 
-  type AdminModule = 'dashboard' | 'products' | 'orders' | 'branches' | 'blogs' | 'team' | 'users' | 'logs' | 'settings';
+  type AdminModule = 'dashboard' | 'products' | 'orders' | 'branches' | 'blogs' | 'team' | 'users' | 'email' | 'logs' | 'settings';
   const [activeModule, setActiveModule] = useState<AdminModule>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<string[]>(['overview', 'catalog', 'operations', 'people', 'system']);
@@ -145,7 +145,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [adminOrders, setAdminOrders] = useState<CustomerOrder[]>([]);
   const [selectedUserDetail, setSelectedUserDetail] = useState<any | null>(null);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<CustomerOrder | null>(null);
-  const [confirmDialog, setConfirmDialog] = useState<{ title: string; message: string; confirmLabel?: string; onConfirm: () => void | Promise<void> } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{ title: string; message: string; confirmLabel?: string; busyLabel?: string; tone?: 'danger' | 'primary'; onConfirm: () => void | Promise<void> } | null>(null);
+  const [emailOverview, setEmailOverview] = useState<any>(null);
+  const [emailOverviewLoading, setEmailOverviewLoading] = useState(false);
+  const [emailForm, setEmailForm] = useState<{
+    type: 'product_update' | 'price_update' | 'blog_update' | 'announcement';
+    title: string;
+    intro: string;
+    message: string;
+    subject: string;
+    ctaUrl: string;
+    ctaLabel: string;
+    imageUrl: string;
+    testTo: string;
+  }>({ type: 'announcement', title: '', intro: '', message: '', subject: '', ctaUrl: '', ctaLabel: '', imageUrl: '', testTo: '' });
+  const [emailItems, setEmailItems] = useState<any[]>([]);
+  const [attachPriceList, setAttachPriceList] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailTestBusy, setEmailTestBusy] = useState(false);
+  const [emailProgress, setEmailProgress] = useState<{ sent: number; failed: number; total: number; done: boolean } | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [reportBranchId, setReportBranchId] = useState<string>('');
   const [reportBusy, setReportBusy] = useState<string | null>(null);
@@ -274,6 +292,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
+  const refreshEmailOverview = async () => {
+    try {
+      setEmailOverviewLoading(true);
+      const r = await api.adminEmailOverview();
+      if (r && !r.error) setEmailOverview(r);
+      return r;
+    } catch {
+      return null;
+    } finally {
+      setEmailOverviewLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (isAuthenticated) { refreshAdminData(); }
   }, [isAuthenticated]);
@@ -281,6 +312,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   useEffect(() => {
     if (activeModule === 'users' || activeModule === 'logs' || activeModule === 'orders') {
       refreshAdminData();
+    }
+    if (activeModule === 'email') {
+      refreshEmailOverview();
     }
   }, [activeModule]);
 
@@ -493,6 +527,113 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setIsAddingBlog(false);
   };
 
+  const productToEmailItem = (p: Product) => ({
+    title: p.name,
+    subtitle: `${p.units} • ${p.category}`,
+    meta: `Code: ${p.code}`,
+    price: p.priceUgx,
+    imageUrl: p.imageUrl,
+    url: '/products',
+  });
+
+  const prefillEmailFromProduct = (id: string) => {
+    const p = products.find((x) => String(x.id) === String(id));
+    if (!p) return;
+    const isPrice = emailForm.type === 'price_update';
+    setEmailForm((prev) => ({
+      ...prev,
+      type: prev.type === 'price_update' ? 'price_update' : 'product_update',
+      title: p.name,
+      intro: isPrice ? `Updated price for ${p.name} (${p.units}).` : `We have an update on ${p.name}.`,
+      message: `${p.summary}\n\nPrice: UGX ${p.priceUgx.toLocaleString()} (${p.units})\nCode: ${p.code}`,
+      subject: '',
+      imageUrl: p.imageUrl,
+      ctaUrl: '/products',
+      ctaLabel: 'View Products',
+    }));
+    setEmailItems([productToEmailItem(p)]);
+  };
+
+  const prefillEmailFromBlog = (id: string) => {
+    const post = blogs.find((b) => b.id === id);
+    if (!post) return;
+    const paras = [post.summary, ...(post.content || [])].map((s) => String(s || '').trim()).filter(Boolean);
+    setEmailForm((prev) => ({
+      ...prev,
+      type: 'blog_update',
+      title: post.title,
+      intro: 'We have published a new update on the Kaffiika Animal Feeds blog.',
+      message: paras.join('\n\n'),
+      subject: '',
+      imageUrl: post.imageUrl || '',
+      ctaUrl: post.linkUrl || '/media-gallery',
+      ctaLabel: post.linkLabel || 'Read More',
+    }));
+    setEmailItems([]);
+  };
+
+  const buildEmailPayload = () => {
+    const usePriceList = attachPriceList && (emailForm.type === 'product_update' || emailForm.type === 'price_update');
+    return {
+      type: emailForm.type,
+      title: emailForm.title.trim(),
+      intro: emailForm.intro.trim(),
+      message: emailForm.message.trim(),
+      subject: emailForm.subject.trim(),
+      ctaUrl: emailForm.ctaUrl.trim(),
+      ctaLabel: emailForm.ctaLabel.trim(),
+      imageUrl: emailForm.imageUrl.trim(),
+      items: usePriceList ? products.map(productToEmailItem) : emailItems,
+    };
+  };
+
+  const sendTestEmailUpdate = async () => {
+    const to = emailForm.testTo.trim();
+    if (!to) { notify('Enter a test email address first.'); return; }
+    const payload = buildEmailPayload();
+    if (!payload.title) { notify('Headline is required.'); return; }
+    if (!payload.message && !payload.items.length) { notify('Add a message or product highlights.'); return; }
+    try {
+      setEmailTestBusy(true);
+      await api.adminSendTestEmail({ ...payload, testTo: to });
+      notify(`Test email sent to ${to}.`);
+    } catch (e: any) { notify(e?.message || 'Could not send test email.'); }
+    finally { setEmailTestBusy(false); }
+  };
+
+  const runEmailBroadcast = async () => {
+    const basePayload = buildEmailPayload();
+    if (!basePayload.title) { notify('Headline is required.'); return; }
+    if (!basePayload.message && !basePayload.items.length) { notify('Add a message or product highlights.'); return; }
+    const totals = { sent: 0, failed: 0, total: Number(emailOverview?.audience?.total) || 0 };
+    try {
+      setEmailBusy(true);
+      setEmailProgress({ sent: 0, failed: 0, total: totals.total, done: false });
+      let cursor: string | null = null;
+      let done = false;
+      for (let i = 0; i < 300; i += 1) {
+        const r = await api.adminBroadcastEmail({ ...basePayload, cursor, batchSize: 5 });
+        const b = r?.batch || {};
+        totals.sent += Number(b.sent) || 0;
+        totals.failed += Number(b.failed) || 0;
+        totals.total = Number(r?.audienceTotal ?? totals.total) || totals.total;
+        done = !!b.done;
+        setEmailProgress({ sent: totals.sent, failed: totals.failed, total: totals.total, done });
+        if (done) break;
+        if (!b.nextCursor || b.nextCursor === cursor) break;
+        cursor = b.nextCursor;
+      }
+      notify(`Email update finished: ${totals.sent} sent, ${totals.failed} failed.`);
+      refreshEmailOverview();
+      refreshAdminData();
+    } catch (e: any) {
+      notify(e?.message || 'Could not send email update.');
+      setEmailProgress((prev) => (prev ? { ...prev, done: true } : prev));
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-[82vh] bg-blue-mesh flex items-center justify-center p-4">
@@ -526,6 +667,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       { id: 'users', label: `Users (${users.length})`, icon: Users },
     ]},
     { id: 'system', label: 'System', icon: Settings, items: [
+      { id: 'email', label: 'Email Updates', icon: Mail },
       { id: 'logs', label: `Logs (${logs.length})`, icon: FileText },
       { id: 'settings', label: 'Settings', icon: Settings },
     ]},
@@ -1905,6 +2047,213 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           </div>
         )}
 
+        {activeModule === 'email' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-bold text-[#0A1E3C]">Email Updates</h3>
+                <p className="text-xs text-slate-500 mt-1">Send product, price, blog and announcement updates from kaffiikanimalfeeds@gmail.com. Order, transaction, status and verification emails are sent automatically.</p>
+              </div>
+              <button type="button" onClick={() => refreshEmailOverview()} disabled={emailOverviewLoading} className="px-4 py-2 rounded-xl bg-[#E6EFF8] hover:bg-sky-100 text-[#065AA7] text-xs font-bold cursor-pointer disabled:opacity-60">{emailOverviewLoading ? 'Refreshing...' : 'Refresh'}</button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className={`p-4 rounded-2xl border ${emailOverview?.config?.configured ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'}`}>
+                <div className="flex items-center gap-2 text-sm font-bold">
+                  {emailOverview?.config?.configured ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <AlertTriangle className="w-4 h-4 text-amber-600" />}
+                  <span className={emailOverview?.config?.configured ? 'text-green-800' : 'text-amber-800'}>{emailOverview?.config?.configured ? 'Email sending is connected' : 'Email sending is not configured yet'}</span>
+                </div>
+                {emailOverview?.config?.configured ? (
+                  <div className="text-xs text-green-900/80 mt-2 space-y-1 leading-relaxed">
+                    <div>Sender: <strong>{emailOverview.config.from}</strong></div>
+                    <div>SMTP: {emailOverview.config.host}:{emailOverview.config.port} ({emailOverview.config.secure ? 'SSL/TLS' : 'STARTTLS'}) • Login: {emailOverview.config.user}</div>
+                    <div>Website link: {emailOverview.config.frontendUrl || 'not set'}</div>
+                  </div>
+                ) : (
+                  <div className="text-xs text-amber-900/90 mt-2 space-y-1 leading-relaxed">
+                    <div>Add the Gmail SMTP settings in Netlify environment variables (scoped to Functions), then redeploy:</div>
+                    <div className="font-mono-tech bg-white/70 rounded-lg p-2 mt-1 break-all">SMTP_HOST=smtp.gmail.com • SMTP_PORT=587 • SMTP_SECURE=false • SMTP_USER=kaffiikanimalfeeds@gmail.com • SMTP_PASS=&lt;Gmail App Password&gt; • SMTP_FROM="Kaffiika Animal Feeds &lt;kaffiikanimalfeeds@gmail.com&gt;" • FRONTEND_URL=https://kaffiikaanimalfeeds.netlify.app</div>
+                  </div>
+                )}
+              </div>
+              <div className="p-4 rounded-2xl bg-white border border-sky-200">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Email Audience</div>
+                <div className="grid grid-cols-3 gap-2 mt-3">
+                  <div className="p-3 rounded-xl bg-[#F4F7FB] border border-sky-100"><div className="text-[11px] font-semibold text-slate-500">Registered</div><div className="text-xl font-bold text-[#0A1E3C]">{emailOverview?.audience?.registered ?? '-'}</div></div>
+                  <div className="p-3 rounded-xl bg-[#F4F7FB] border border-sky-100"><div className="text-[11px] font-semibold text-slate-500">Newsletter</div><div className="text-xl font-bold text-[#0A1E3C]">{emailOverview?.audience?.subscribers ?? '-'}</div></div>
+                  <div className="p-3 rounded-xl bg-[#E6EFF8] border border-sky-200"><div className="text-[11px] font-semibold text-[#065AA7]">Total Recipients</div><div className="text-xl font-bold text-[#065AA7]">{emailOverview?.audience?.total ?? '-'}</div></div>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-2">Registered customers with verified email and email updates enabled, plus confirmed blog subscribers. Admin accounts are excluded.</div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-sky-200 p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-base font-bold text-[#0A1E3C]">Compose Email Update</h4>
+                  <p className="text-xs text-slate-500">Tip: prefill from a product or blog post below, then edit before sending. Use the test button first.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-bold text-slate-600">Quick Fill from Product</span>
+                  <select defaultValue="" onChange={(e) => { if (e.target.value) prefillEmailFromProduct(e.target.value); e.target.value = ''; }} className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm">
+                    <option value="">Select a product...</option>
+                    {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.units})</option>)}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-xs font-bold text-slate-600">Quick Fill from Blog Post</span>
+                  <select defaultValue="" onChange={(e) => { if (e.target.value) prefillEmailFromBlog(e.target.value); e.target.value = ''; }} className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm">
+                    <option value="">Select a blog post...</option>
+                    {blogs.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-bold text-slate-600">Update Type</span>
+                  <select value={emailForm.type} onChange={(e) => setEmailForm({ ...emailForm, type: e.target.value as typeof emailForm.type })} className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm">
+                    <option value="announcement">General Announcement</option>
+                    <option value="product_update">Product Update</option>
+                    <option value="price_update">Product Price Update</option>
+                    <option value="blog_update">Blog / News Update</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-xs font-bold text-slate-600">Email Subject (optional - auto-generated if empty)</span>
+                  <input value={emailForm.subject} onChange={(e) => setEmailForm({ ...emailForm, subject: e.target.value })} placeholder="e.g. Price Update: December 2026" className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                </label>
+              </div>
+
+              <label className="block">
+                <span className="text-xs font-bold text-slate-600">Headline *</span>
+                <input value={emailForm.title} onChange={(e) => setEmailForm({ ...emailForm, title: e.target.value })} placeholder="e.g. New prices effective 14 December 2026" className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+              </label>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-bold text-slate-600">Short Intro (optional)</span>
+                  <input value={emailForm.intro} onChange={(e) => setEmailForm({ ...emailForm, intro: e.target.value })} placeholder="One-line summary shown near the top" className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-bold text-slate-600">Image URL (optional)</span>
+                  <input value={emailForm.imageUrl} onChange={(e) => setEmailForm({ ...emailForm, imageUrl: e.target.value })} placeholder="https://... or /kaffiika-media/..." className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                </label>
+              </div>
+
+              <label className="block">
+                <span className="text-xs font-bold text-slate-600">Message *</span>
+                <textarea rows={5} value={emailForm.message} onChange={(e) => setEmailForm({ ...emailForm, message: e.target.value })} placeholder="Write the update message. Each new line appears as a paragraph in the email." className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+              </label>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-bold text-slate-600">Button URL (optional)</span>
+                  <input value={emailForm.ctaUrl} onChange={(e) => setEmailForm({ ...emailForm, ctaUrl: e.target.value })} placeholder="/products or https://..." className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-bold text-slate-600">Button Label (optional)</span>
+                  <input value={emailForm.ctaLabel} onChange={(e) => setEmailForm({ ...emailForm, ctaLabel: e.target.value })} placeholder="e.g. View Products" className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                </label>
+              </div>
+
+              {(emailForm.type === 'product_update' || emailForm.type === 'price_update') && (
+                <div className="p-3.5 rounded-xl bg-[#F4F7FB] border border-sky-100 space-y-2">
+                  <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" checked={attachPriceList} onChange={(e) => setAttachPriceList(e.target.checked)} className="mt-0.5 w-4 h-4 rounded border-sky-300 text-[#065AA7]" />
+                    <span><strong className="text-[#0A1E3C]">Attach the complete product price list ({products.length} products)</strong><span className="block text-slate-500 mt-0.5">Adds every product with its current price, unit and code to the email. If unchecked, only quick-filled product highlights are attached.</span></span>
+                  </label>
+                  {!attachPriceList && emailItems.length > 0 && (
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600 bg-white rounded-lg border border-sky-100 px-3 py-2">
+                      <span>{emailItems.length} product highlight{emailItems.length === 1 ? '' : 's'} attached: {emailItems.map((i) => i.title).join(', ')}</span>
+                      <button type="button" onClick={() => setEmailItems([])} className="text-red-600 font-bold cursor-pointer">Clear</button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {emailForm.imageUrl.trim() && (
+                <div><img src={emailForm.imageUrl} alt="Email preview" className="w-full max-w-[240px] h-32 object-cover rounded-xl border border-sky-200 bg-[#F4F7FB]" /></div>
+              )}
+
+              <div className="border-t border-sky-100 pt-4 flex flex-col lg:flex-row lg:items-end gap-3">
+                <label className="block flex-1">
+                  <span className="text-xs font-bold text-slate-600">Send a Test Email To</span>
+                  <input type="email" value={emailForm.testTo} onChange={(e) => setEmailForm({ ...emailForm, testTo: e.target.value })} placeholder="you@example.com" className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] border border-sky-200 text-sm" />
+                </label>
+                <button type="button" disabled={emailTestBusy || emailBusy || !emailOverview?.config?.configured} onClick={sendTestEmailUpdate} className="px-4 py-2.5 rounded-xl bg-white border border-sky-200 hover:bg-sky-50 text-[#065AA7] text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap">{emailTestBusy ? 'Sending Test...' : 'Send Test Email'}</button>
+                <button type="button" disabled={emailBusy || emailTestBusy || !emailOverview?.config?.configured || !emailOverview?.audience?.total} onClick={() => {
+                  const payload = buildEmailPayload();
+                  if (!payload.title) { notify('Headline is required.'); return; }
+                  if (!payload.message && !payload.items.length) { notify('Add a message or product highlights.'); return; }
+                  const count = Number(emailOverview?.audience?.total) || 0;
+                  setConfirmDialog({
+                    title: 'Send Email Update',
+                    message: `Send "${payload.title}" to ${count} recipient${count === 1 ? '' : 's'}? This cannot be undone.`,
+                    confirmLabel: 'Send Email Update',
+                    busyLabel: 'Starting...',
+                    tone: 'primary',
+                    onConfirm: () => { void runEmailBroadcast(); },
+                  });
+                }} className="px-5 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap inline-flex items-center justify-center gap-2"><Mail className="w-4 h-4" />{emailBusy ? 'Sending...' : `Send to ${emailOverview?.audience?.total ?? 0} Recipients`}</button>
+              </div>
+              {!emailOverview?.config?.configured && <div className="text-[11px] text-amber-700">Connect Gmail SMTP credentials to enable test and broadcast sending.</div>}
+              {emailOverview?.config?.configured && !emailOverview?.audience?.total && <div className="text-[11px] text-slate-500">There are no eligible recipients yet. Registered customers with verified emails are added automatically, and visitors can subscribe from the blog page.</div>}
+
+              {emailProgress && (
+                <div className="p-4 rounded-xl bg-[#F4F7FB] border border-sky-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0A1E3C]">
+                    <span>{emailProgress.done ? 'Sending finished' : 'Sending email update...'}</span>
+                    <span>{emailProgress.sent + emailProgress.failed} / {emailProgress.total} processed • {emailProgress.sent} sent • {emailProgress.failed} failed</span>
+                  </div>
+                  <div className="mt-2 h-2.5 rounded-full bg-sky-100 overflow-hidden">
+                    <div className="h-full bg-[#065AA7] transition-all" style={{ width: `${emailProgress.total > 0 ? Math.min(100, Math.round(((emailProgress.sent + emailProgress.failed) / emailProgress.total) * 100)) : 0}%` }} />
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-2">Emails are sent in small batches to stay within server time limits and Gmail sending limits.</div>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-white rounded-2xl border border-sky-200 p-5">
+                <h4 className="text-sm font-bold text-[#0A1E3C]">Recent Blog Subscribers</h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">Visitors who subscribed from the blog page. Only confirmed subscribers receive updates.</p>
+                <div className="mt-3 space-y-2">
+                  {(emailOverview?.recentSubscribers || []).map((s: any) => (
+                    <div key={s.email} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F4F7FB] border border-sky-100 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#0A1E3C] truncate">{s.email}</div>
+                        {s.name && <div className="text-slate-500 truncate">{s.name}</div>}
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${s.confirmed && s.optIn ? 'bg-green-100 text-green-700' : s.optIn ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>{s.confirmed && s.optIn ? 'Confirmed' : s.optIn ? 'Pending' : 'Unsubscribed'}</span>
+                    </div>
+                  ))}
+                  {(emailOverview?.recentSubscribers || []).length === 0 && <div className="text-xs text-slate-400 p-3 text-center rounded-xl bg-[#F4F7FB]">No blog subscribers yet.</div>}
+                </div>
+              </div>
+              <div className="bg-white rounded-2xl border border-sky-200 p-5">
+                <h4 className="text-sm font-bold text-[#0A1E3C]">Recent Email Activity</h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">Tests, broadcasts, subscriptions and unsubscribes.</p>
+                <div className="mt-3 space-y-2 max-h-72 overflow-y-auto">
+                  {(emailOverview?.recentActivity || []).map((a: any) => (
+                    <div key={a.id} className="p-2.5 rounded-xl bg-[#F4F7FB] border border-sky-100 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#065AA7]">{a.action}</span>
+                        <span className="text-slate-400 font-mono-tech">{a.createdAt ? new Date(a.createdAt).toLocaleString() : ''}</span>
+                      </div>
+                      <div className="text-slate-500 mt-1 break-words">{a.actorEmail || 'system'}{a.details ? ` • ${JSON.stringify(a.details)}` : ''}</div>
+                    </div>
+                  ))}
+                  {(emailOverview?.recentActivity || []).length === 0 && <div className="text-xs text-slate-400 p-3 text-center rounded-xl bg-[#F4F7FB]">No email activity yet.</div>}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {activeModule === 'logs' && (
           <div className="space-y-4">
             <div className="bg-white p-5 rounded-2xl border border-sky-200 space-y-4">
@@ -1991,13 +2340,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" />
           <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-sky-200 overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="p-5">
-              <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3"><Trash2 className="w-6 h-6" /></div>
+              <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-3 ${confirmDialog.tone === 'primary' ? 'bg-sky-50 text-[#065AA7]' : 'bg-rose-50 text-rose-600'}`}>{confirmDialog.tone === 'primary' ? <Mail className="w-6 h-6" /> : <Trash2 className="w-6 h-6" />}</div>
               <h3 className="text-lg font-bold text-[#0A1E3C]">{confirmDialog.title}</h3>
               <p className="text-sm text-slate-600 mt-1.5">{confirmDialog.message}</p>
             </div>
             <div className="px-5 py-4 bg-slate-50 border-t border-sky-100 flex items-center justify-end gap-2.5">
               <button type="button" disabled={confirmBusy} onClick={() => setConfirmDialog(null)} className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer disabled:opacity-60">Cancel</button>
-              <button type="button" disabled={confirmBusy} onClick={async () => { try { setConfirmBusy(true); await confirmDialog.onConfirm(); } finally { setConfirmBusy(false); setConfirmDialog(null); } }} className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer disabled:opacity-60">{confirmBusy ? 'Deleting...' : (confirmDialog.confirmLabel || 'Delete')}</button>
+              <button type="button" disabled={confirmBusy} onClick={async () => { try { setConfirmBusy(true); await confirmDialog.onConfirm(); } finally { setConfirmBusy(false); setConfirmDialog(null); } }} className={`px-4 py-2.5 rounded-xl text-white text-sm font-bold cursor-pointer disabled:opacity-60 ${confirmDialog.tone === 'primary' ? 'bg-[#065AA7] hover:bg-[#044685]' : 'bg-rose-600 hover:bg-rose-700'}`}>{confirmBusy ? (confirmDialog.busyLabel || 'Deleting...') : (confirmDialog.confirmLabel || 'Delete')}</button>
             </div>
           </div>
         </div>

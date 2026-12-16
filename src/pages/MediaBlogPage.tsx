@@ -8,6 +8,9 @@ import {
   X,
   Phone,
   ExternalLink,
+  Mail,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import {
   BlogPost,
@@ -15,6 +18,7 @@ import {
   PageRoute,
 } from '../data/kaffiikaData';
 import { PageHeaderBanner } from '../components/PageHeaderBanner';
+import { api } from '../lib/api';
 
 interface MediaBlogPageProps {
   blogs: BlogPost[];
@@ -33,6 +37,28 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
     title: string;
     category: string;
   } | null>(null);
+  const [subscribeEmail, setSubscribeEmail] = useState('');
+  const [subscribeBusy, setSubscribeBusy] = useState(false);
+  const [subscribeStatus, setSubscribeStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!subscribeEmail.trim()) {
+      setSubscribeStatus({ type: 'error', message: 'Enter your email address to subscribe.' });
+      return;
+    }
+    setSubscribeBusy(true);
+    setSubscribeStatus(null);
+    try {
+      const r = await api.subscribeEmail({ email: subscribeEmail.trim() });
+      setSubscribeStatus({ type: 'success', message: r?.message || 'Please check your inbox and click the confirmation link to subscribe.' });
+      if (r?.ok || r?.alreadySubscribed) setSubscribeEmail('');
+    } catch (err: any) {
+      setSubscribeStatus({ type: 'error', message: err?.message || 'Could not subscribe right now. Please try again later.' });
+    } finally {
+      setSubscribeBusy(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F4F7FB]">
@@ -91,6 +117,44 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
               <h2 className="text-2xl sm:text-3xl font-bold text-[#0A1E3C]">
                 Latest News, Price Updates & Seasonal Greetings
               </h2>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-sky-200 p-5 sm:p-6 shadow-xs">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="max-w-2xl">
+                  <div className="flex items-center gap-2 text-[#065AA7] font-bold text-sm sm:text-base">
+                    <Mail className="w-4 h-4 shrink-0" />
+                    <span>Get Kaffiika Updates by Email</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                    Subscribe to receive product updates, price changes, new blog posts, seasonal greetings and order news from Kaffiika Animal Feeds.
+                  </p>
+                </div>
+                <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto lg:min-w-[380px]">
+                  <input
+                    type="email"
+                    required
+                    value={subscribeEmail}
+                    onChange={(e) => setSubscribeEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    aria-label="Email address for updates"
+                    className="flex-1 px-4 py-2.5 rounded-xl border border-sky-200 bg-[#F4F7FB] text-sm focus:outline-none focus:ring-2 focus:ring-[#065AA7]/30"
+                  />
+                  <button
+                    type="submit"
+                    disabled={subscribeBusy}
+                    className="px-4 py-2.5 rounded-xl bg-[#065AA7] hover:bg-[#044685] text-white text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  >
+                    {subscribeBusy ? 'Subscribing...' : 'Subscribe'}
+                  </button>
+                </form>
+              </div>
+              {subscribeStatus && (
+                <div className={`mt-4 flex items-start gap-2 text-xs rounded-xl p-3 border ${subscribeStatus.type === 'success' ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                  {subscribeStatus.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />}
+                  <span>{subscribeStatus.message}</span>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -157,7 +221,7 @@ export const MediaBlogPage: React.FC<MediaBlogPageProps> = ({
                   {post.contacts && (
                     <div className="px-6 pb-5 pt-3 border-t border-sky-100">
                       <div className="text-xs font-bold text-[#0A1E3C] mb-1.5">
-                        Contact Us:
+                        For More Info:
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {post.contacts.map((c) => (

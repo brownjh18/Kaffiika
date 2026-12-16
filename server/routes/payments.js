@@ -3,6 +3,7 @@ import { supabase, logAudit } from '../db.js';
 import { requireAuth, getAuthUser, makeId } from '../auth.js';
 import { getPesapalEnvInfo, getPesapalTransactionStatus, isInvalidIpnError, isPesapalConfigured, normalizePublicUrl, registerIpn, submitPesapalOrder } from '../pesapal.js';
 import { repriceOrder } from '../pricing.js';
+import { safeSendOrderUpdateEmail } from '../email.js';
 
 export const paymentsRouter = express.Router();
 
@@ -43,9 +44,11 @@ async function updateOrderPayment(orderId, patch, actor = {}) {
   if (findErr) throw findErr;
   if (!row) return null;
   const prev = row.data || {};
-  const next = { ...prev, ...patch };
-  const status = patch.status || prev.status || row.status || 'Pending';
-  const paymentStatus = patch.paymentStatus || prev.paymentStatus;
+  const cleanPatch = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
+  const next = { ...prev, ...cleanPatch };
+  const status = cleanPatch.status || prev.status || row.status || 'Pending';
+  const paymentStatus = cleanPatch.paymentStatus || prev.paymentStatus;
+  next.status = status;
   const { error } = await supabase.from('orders').update({
     status,
     data: next,
@@ -55,6 +58,15 @@ async function updateOrderPayment(orderId, patch, actor = {}) {
   if (error) throw error;
   if (actor.action) {
     await logAudit({ actorUserId: actor.userId || null, actorEmail: actor.email || null, actorRole: actor.role || null, action: actor.action, entityType: 'order', entityId: orderId, details: { paymentStatus, ...actor.details }, ip: actor.ip || null });
+  }
+  const paymentChanged = (prev.paymentStatus || 'unpaid') !== (next.paymentStatus || 'unpaid');
+  const statusChanged = (prev.status || 'Pending') !== (next.status || 'Pending');
+  if (paymentChanged) {
+    if (['completed', 'failed'].includes(String(next.paymentStatus || '').toLowerCase())) {
+      await safeSendOrderUpdateEmail(next, { type: 'payment', previousStatus: prev.status || 'Pending', previousPaymentStatus: prev.paymentStatus || 'unpaid' });
+    }
+  } else if (statusChanged) {
+    await safeSendOrderUpdateEmail(next, { type: 'status', previousStatus: prev.status || 'Pending', previousPaymentStatus: prev.paymentStatus || 'unpaid' });
   }
   return next;
 }
@@ -69,8 +81,10 @@ async function updateOrderDeliveryFee(orderId, patch, actor = {}) {
   if (findErr) throw findErr;
   if (!row) return null;
   const prev = row.data || {};
-  const next = { ...prev, ...patch };
+  const cleanPatch = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
+  const next = { ...prev, ...cleanPatch };
   const status = prev.status || row.status || 'Pending';
+  next.status = status;
   const { error } = await supabase.from('orders').update({
     status,
     data: next,
@@ -80,6 +94,16 @@ async function updateOrderDeliveryFee(orderId, patch, actor = {}) {
   if (error) throw error;
   if (actor.action) {
     await logAudit({ actorUserId: actor.userId || null, actorEmail: actor.email || null, actorRole: actor.role || null, action: actor.action, entityType: 'order', entityId: orderId, details: { deliveryFeeStatus: next.deliveryFeeStatus, ...actor.details }, ip: actor.ip || null });
+  }
+  const prevFeeStatus = prev.deliveryFeeStatus || 'unpaid';
+  const nextFeeStatus = next.deliveryFeeStatus || 'unpaid';
+  if (prevFeeStatus !== nextFeeStatus && ['completed', 'failed'].includes(String(nextFeeStatus).toLowerCase())) {
+    await safeSendOrderUpdateEmail(next, {
+      type: 'delivery',
+      previousStatus: prev.status || 'Pending',
+      previousPaymentStatus: prev.paymentStatus || 'unpaid',
+      previousDeliveryFeeStatus: prevFeeStatus,
+    });
   }
   return next;
 }
@@ -184,6 +208,7 @@ paymentsRouter.post('/pesapal/initiate', requireAuth, async (req, res, next) => 
       });
     }
     const order = { ...priced, pricingAdjusted: changed };
+    const { data: existingOrderRow } = await supabase.from('orders').select('id').eq('id', order.id).maybeSingle();
     const { error } = await supabase.from('orders').upsert({
       id: order.id,
       user_id: order.userId,
@@ -208,7 +233,10 @@ paymentsRouter.post('/pesapal/initiate', requireAuth, async (req, res, next) => 
       throw new Error(`Pesapal did not return a redirect URL: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`);
     }
 
-    await updateOrderPayment(order.id, { pesapalOrderTrackingId: orderTrackingId, pesapalMerchantReference: order.id, paymentStatus: 'pending', paymentMethod: 'pesapal', paymentProvider: 'pesapal' });
+    const updatedOrder = await updateOrderPayment(order.id, { pesapalOrderTrackingId: orderTrackingId, pesapalMerchantReference: order.id, paymentStatus: 'pending', paymentMethod: 'pesapal', paymentProvider: 'pesapal' });
+    if (!existingOrderRow) {
+      await safeSendOrderUpdateEmail(updatedOrder || { ...order, pesapalOrderTrackingId: orderTrackingId, pesapalMerchantReference: order.id }, { type: 'created' });
+    }
     res.json({ orderId: order.id, orderTrackingId, redirectUrl, order: { ...order, pesapalOrderTrackingId: orderTrackingId, pesapalMerchantReference: order.id } });
   } catch (e) {
     const hint = pesapalCredentialHint(e?.message);

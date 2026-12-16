@@ -2,6 +2,7 @@ import express from 'express';
 import { supabase, logAudit } from '../db.js';
 import { requireAuth, makeId } from '../auth.js';
 import { repriceOrder } from '../pricing.js';
+import { safeSendOrderUpdateEmail } from '../email.js';
 
 function nowIso() { return new Date().toISOString(); }
 
@@ -29,6 +30,7 @@ ordersRouter.post('/', async (req, res, next) => {
       });
     }
     const order = { ...priced, pricingAdjusted: changed };
+    const { data: existingRow } = await supabase.from('orders').select('id').eq('id', order.id).maybeSingle();
     const { error } = await supabase.from('orders').upsert({
       id: order.id,
       user_id: order.userId,
@@ -41,6 +43,9 @@ ordersRouter.post('/', async (req, res, next) => {
     });
     if (error) throw error;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.create', entityType: 'order', entityId: order.id, details: { totalAmountUgx: order.totalAmountUgx, pricingAdjusted: changed, items: order.items?.length }, ip: req.ip });
+    if (!existingRow) {
+      await safeSendOrderUpdateEmail(order, { type: 'created' });
+    }
     res.status(201).json(order);
   } catch (e) { next(e); }
 });
@@ -80,6 +85,13 @@ ordersRouter.post('/:id/cancel-refund', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ status: 'Cancelled', data: updated, total_amount_ugx: Number(updated.totalAmountUgx) || 0, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.cancel_refund.request', entityType: 'order', entityId: req.params.id, details: { refundStatus: 'Requested', amount: updated.refundAmountUgx }, ip: req.ip });
+    await safeSendOrderUpdateEmail(updated, {
+      type: 'refund',
+      previousStatus: order.status,
+      previousPaymentStatus: order.paymentStatus,
+      previousRefundStatus: order.refundStatus || 'None',
+      extraChanges: ['Your cancellation and refund request has been received.'],
+    });
     res.json(updated);
   } catch (e) { next(e); }
 });
@@ -122,6 +134,15 @@ ordersRouter.post('/:id/receive', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ status: 'Completed', data: updated, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.received', entityType: 'order', entityId: req.params.id, details: { deliveryFeePaymentMethod: updated.deliveryFeePaymentMethod || null, deliveryFeeStatus: updated.deliveryFeeStatus || null }, ip: req.ip });
+    await safeSendOrderUpdateEmail(updated, {
+      type: 'status',
+      previousStatus: order.status,
+      previousPaymentStatus: order.paymentStatus,
+      previousDeliveryFeeStatus: order.deliveryFeeStatus || 'unpaid',
+      extraChanges: needsFee && updated.deliveryFeePaymentMethod === 'pesapal' && updated.deliveryFeeStatus !== 'completed'
+        ? ['Delivery fee: payment pending confirmation.']
+        : [],
+    });
     res.json(updated);
   } catch (e) { next(e); }
 });

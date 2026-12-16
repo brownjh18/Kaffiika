@@ -10,7 +10,9 @@ import { adminRouter } from './routes/admin.js';
 import { ordersRouter } from './routes/orders.js';
 import { uploadsRouter } from './routes/uploads.js';
 import { paymentsRouter } from './routes/payments.js';
+import { emailAdminRouter, emailPublicRouter } from './routes/email.js';
 import { getPesapalEnvInfo } from './pesapal.js';
+import { getEmailConfigInfo } from './email.js';
 
 export const app = express();
 
@@ -51,13 +53,14 @@ app.get('/api/health', (_req, res) => {
     hasKey: !!key,
     keyType: key.startsWith('sb_secret_') ? 'secret' : key.startsWith('sb_publishable_') ? 'publishable' : key ? 'other' : 'missing',
     pesapal: getPesapalEnvInfo(),
+    email: getEmailConfigInfo(),
     frontendUrl: (process.env.FRONTEND_URL || '').replace(/\/$/, '') || null,
   });
 });
 
 app.get('/api/health/db', async (_req, res) => {
   const checks = {};
-  for (const t of ['users', 'products', 'branches', 'blogs', 'team_members', 'orders', 'audit_logs']) {
+  for (const t of ['users', 'products', 'branches', 'blogs', 'team_members', 'orders', 'audit_logs', 'email_subscribers']) {
     const { error, count } = await supabase.from(t).select('*', { count: 'exact', head: true });
     checks[t] = error ? { ok: false, message: error.message, code: error.code, details: error.details, hint: error.hint } : { ok: true, count };
   }
@@ -67,6 +70,8 @@ app.use('/api', publicRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/payments', paymentsRouter);
+app.use('/api/email', emailPublicRouter);
+app.use('/api/admin/email', emailAdminRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/uploads', uploadsRouter);
 

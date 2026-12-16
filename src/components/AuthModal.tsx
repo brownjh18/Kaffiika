@@ -10,6 +10,7 @@ export interface AuthUser {
   photoUrl?: string;
   phone?: string;
   verified?: boolean;
+  emailOptIn?: boolean;
   role?: 'user' | 'admin' | 'superadmin';
 }
 
@@ -45,7 +46,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuth })
 
   useEffect(() => { onAuthRef.current = onAuth; onCloseRef.current = onClose; }, [onAuth, onClose]);
   useEffect(() => { rememberMeRef.current = rememberMe; }, [rememberMe]);
-  useEffect(() => { if (isOpen) { setError(null); setInfo(null); setGoogleError(null); } }, [isOpen, mode, step]);
+  useEffect(() => { if (isOpen) { setError(null); setInfo(null); setGoogleError(null); } }, [isOpen, mode]);
 
   const finish = (token: string, user: AuthUser) => {
     setToken(token, rememberMeRef.current);
@@ -91,6 +92,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuth })
 
   if (!isOpen) return null;
 
+  const enterVerification = (r: any, normalizedEmail: string) => {
+    setPendingEmail(normalizedEmail);
+    setStep('verify');
+    const base = r?.message || (r?.emailSent === false
+      ? 'Your account was created, but we could not send the verification email right now. Please tap Resend Code to try again.'
+      : `We sent a 6-digit verification code to ${normalizedEmail}. It expires in 15 minutes.`);
+    setInfo(r?.demoCode ? `${base} Demo code: ${r.demoCode}` : base);
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setError(null); setInfo(null); setBusy(true);
     try {
@@ -99,11 +109,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuth })
         if (!name.trim()) throw new Error('Name is required');
         const r = await api.register({ name: name.trim(), email: normalizedEmail, password });
         if (r?.token && r?.user) { finish(r.token, r.user); return; }
-        setPendingEmail(normalizedEmail); setStep('verify'); setInfo(`Verification code sent to ${normalizedEmail}.${r.demoCode ? ` Demo code: ${r.demoCode}` : ''}`);
+        enterVerification(r, normalizedEmail);
       } else {
         const r = await api.login({ email: normalizedEmail, password });
         if (r?.token && r?.user) { finish(r.token, r.user); return; }
-        setPendingEmail(normalizedEmail); setStep('verify'); setInfo(`Verification code sent to ${normalizedEmail}.${r.demoCode ? ` Demo code: ${r.demoCode}` : ''}`);
+        enterVerification(r, normalizedEmail);
       }
     } catch (e: any) { setError(e.message || 'Authentication failed'); }
     finally { setBusy(false); }
@@ -120,7 +130,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuth })
 
   const resend = async () => {
     setError(null); setBusy(true);
-    try { const r = await api.resendCode({ email: pendingEmail }); setInfo(`Verification code resent.${r.demoCode ? ` Demo code: ${r.demoCode}` : ''}`); }
+    try {
+      const r = await api.resendCode({ email: pendingEmail });
+      const base = r?.message || 'A new verification code has been sent.';
+      setInfo(r?.demoCode ? `${base} Demo code: ${r.demoCode}` : base);
+      if (r?.emailSent === false && !r?.demoCode) setError('We could not send the email right now. Please try again shortly.');
+    }
     catch (e: any) { setError(e.message || 'Could not resend code'); }
     finally { setBusy(false); }
   };
@@ -141,8 +156,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuth })
             <form onSubmit={verify} className="space-y-4">
               <div className="bg-sky-50 border border-sky-200 rounded-xl p-4 text-sm text-[#0A1E3C]">
                 <div className="flex items-center gap-2 font-bold text-[#065AA7] mb-1"><ShieldCheck className="w-4 h-4" /> Email Verification</div>
-                <p className="text-xs text-slate-600">We sent a 6-digit code to <span className="font-semibold">{pendingEmail}</span>.</p>
+                <p className="text-xs text-slate-600">We sent a 6-digit code to <span className="font-semibold">{pendingEmail}</span>. It expires in 15 minutes.</p>
                 {info && <p className="text-xs mt-2 text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2">{info}</p>}
+                <p className="text-[11px] text-slate-500 mt-2">Tip: If you don't see the email, check your Spam or Promotions folder.</p>
               </div>
               <label className="block">
                 <span className="text-xs font-bold text-slate-600">Verification Code</span>

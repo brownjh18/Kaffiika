@@ -29,6 +29,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, user, onClos
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [emailOptIn, setEmailOptIn] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, user, onClos
   useEffect(() => {
     if (isOpen && user) {
       setName(user.name || ''); setPhone(user.phone || ''); setPhotoUrl(user.photoUrl || '');
+      setEmailOptIn(user.emailOptIn !== false);
       setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
       setError(null); setSuccess(null);
     }
@@ -70,7 +72,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, user, onClos
     }
     setBusy(true);
     try {
-      const r = await api.updateProfile({ name: trimmedName, phone: phone.trim() || null, photoUrl: photoUrl || null, currentPassword: currentPassword || undefined, newPassword: newPassword || undefined });
+      const r = await api.updateProfile({ name: trimmedName, phone: phone.trim() || null, photoUrl: photoUrl || null, emailOptIn, currentPassword: currentPassword || undefined, newPassword: newPassword || undefined });
       onUpdate(r.user);
       setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
       setSuccess('Profile updated successfully.');
@@ -111,6 +113,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, user, onClos
             <label className="block"><span className="text-xs font-bold text-slate-600">Email</span><div className="mt-1 relative"><Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={user.email} disabled className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-500" /></div></label>
             <label className="block"><span className="text-xs font-bold text-slate-600">Mobile Phone Number</span><div className="mt-1 relative"><Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-sky-200 text-sm" placeholder="e.g. 0755247149 or +256755247149" /></div><p className="text-[11px] text-slate-500 mt-1">Used as your default order contact number. You can still change it for a specific order.</p></label>
             {photoUrl && <button type="button" onClick={() => setPhotoUrl('')} className="text-xs text-red-600 hover:underline cursor-pointer">Remove profile picture</button>}
+            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F4F7FB] border border-sky-100 cursor-pointer select-none">
+              <input type="checkbox" checked={emailOptIn} onChange={(e) => setEmailOptIn(e.target.checked)} className="mt-0.5 w-4 h-4 rounded border-sky-300 text-[#065AA7] focus:ring-[#065AA7]" />
+              <span>
+                <span className="block text-xs font-bold text-[#0A1E3C]">Email Updates from Kaffiika</span>
+                <span className="block text-[11px] text-slate-500 mt-0.5">Receive order and transaction updates, plus product news, price updates, blog posts and seasonal announcements at {user.email}. You can unsubscribe at any time.</span>
+              </span>
+            </label>
           </div>
           {user.provider === 'email' && (
             <div className="border-t border-slate-200 pt-4 space-y-3">

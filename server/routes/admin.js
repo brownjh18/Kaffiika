@@ -164,7 +164,7 @@ adminRouter.put('/orders/:id/status', async (req, res, next) => {
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.status.update', entityType: 'order', entityId: req.params.id, details: { status }, ip: req.ip });
     if (prev.status !== status) {
-      safeSendOrderUpdateEmail(order, { type: 'status', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
+      await safeSendOrderUpdateEmail(order, { type: 'status', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
     }
     res.json(order);
   } catch (e) { next(e); }
@@ -207,8 +207,14 @@ adminRouter.put('/orders/:id/refund', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ status: order.status, data: order, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.refund.update', entityType: 'order', entityId: req.params.id, details: { refundStatus, refundAmountUgx: order.refundAmountUgx }, ip: req.ip });
-    if (prev.status !== order.status || prev.paymentStatus !== order.paymentStatus) {
-      safeSendOrderUpdateEmail(order, { type: 'status', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
+    const refundChanged = (prev.refundStatus || 'None') !== refundStatus;
+    if (prev.status !== order.status || prev.paymentStatus !== order.paymentStatus || refundChanged) {
+      await safeSendOrderUpdateEmail(order, {
+        type: refundChanged ? 'refund' : 'status',
+        previousStatus: prev.status,
+        previousPaymentStatus: prev.paymentStatus,
+        ...(refundChanged ? { previousRefundStatus: prev.refundStatus || 'None' } : {}),
+      });
     }
     res.json(order);
   } catch (e) { next(e); }
@@ -234,7 +240,7 @@ adminRouter.put('/orders/:id/payment', async (req, res, next) => {
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.payment.update', entityType: 'order', entityId: req.params.id, details: { paymentStatus }, ip: req.ip });
     if (prev.paymentStatus !== paymentStatus) {
-      safeSendOrderUpdateEmail(order, { type: 'payment', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
+      await safeSendOrderUpdateEmail(order, { type: 'payment', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
     }
     res.json(order);
   } catch (e) { next(e); }
@@ -291,8 +297,21 @@ adminRouter.put('/orders/:id/delivery', async (req, res, next) => {
     const { error: upErr } = await supabase.from('orders').update({ status: nextStatus, data: order, updated_at: now }).eq('id', req.params.id);
     if (upErr) throw upErr;
     await logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'order.delivery.update', entityType: 'order', entityId: req.params.id, details: { dispatchMethod: order.dispatchMethod, deliveryFeeUgx: order.deliveryFeeUgx, status: nextStatus }, ip: req.ip });
-    if (status !== undefined && prev.status !== nextStatus) {
-      safeSendOrderUpdateEmail(order, { type: 'status', previousStatus: prev.status, previousPaymentStatus: prev.paymentStatus });
+    const dispatchMethodLabel = (m) => m === 'motorcycle' ? 'Motorcycle Delivery' : m === 'batch_vehicle' ? 'Batch Delivery by Vehicle' : m === 'pickup' ? 'Pickup' : (m || '-');
+    const statusChanged = status !== undefined && (prev.status || 'Pending') !== nextStatus;
+    const dispatchChanged = dispatchMethod !== undefined && (prev.dispatchMethod || '') !== (order.dispatchMethod || '');
+    const contactChanged = deliveryPersonnelContact !== undefined && (prev.deliveryPersonnelContact || '') !== (order.deliveryPersonnelContact || '');
+    if (statusChanged || dispatchChanged || contactChanged || feeChanged) {
+      const extraChanges = [];
+      if (dispatchChanged) extraChanges.push(`Delivery method: ${dispatchMethodLabel(prev.dispatchMethod)} → ${dispatchMethodLabel(order.dispatchMethod)}`);
+      if (contactChanged) extraChanges.push(order.deliveryPersonnelContact ? `Delivery contact: ${order.deliveryPersonnelContact}` : 'Delivery contact removed');
+      await safeSendOrderUpdateEmail(order, {
+        type: statusChanged ? 'status' : 'delivery',
+        previousStatus: prev.status,
+        previousPaymentStatus: prev.paymentStatus,
+        ...(feeChanged ? { previousDeliveryFeeUgx: prev.deliveryFeeUgx || 0 } : {}),
+        extraChanges,
+      });
     }
     res.json(order);
   } catch (e) { next(e); }

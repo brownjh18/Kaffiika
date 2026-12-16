@@ -21,8 +21,17 @@ Full-stack Vite + React + TypeScript + Tailwind frontend with a Node/Express bac
 
    VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
    GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+
+   # Outgoing email (Gmail App Password — see "Email setup" below)
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_SECURE=false
+   SMTP_USER=kaffiikanimalfeeds@gmail.com
+   SMTP_PASS=your-16-character-google-app-password
+   SMTP_FROM="Kaffiika Animal Feeds <kaffiikanimalfeeds@gmail.com>"
+   FRONTEND_URL=http://127.0.0.1:5173
    ```
-3. In Supabase SQL Editor, run `server/schema.sql` to create tables/indexes.
+3. In Supabase SQL Editor, run `server/schema.sql` to create tables/indexes (or, for an existing database, run `node scripts/apply-email-schema.mjs` to apply the email columns/table migration).
 4. Ensure a Supabase Storage bucket exists (default `media`) and is public for website media reads. The server also attempts to create it on startup if missing.
 5. Start the backend API:
    ```bash
@@ -56,11 +65,51 @@ npm run preview
 - `GET /api/auth/me`, `PUT /api/auth/profile`
 - `POST /api/orders`, `GET /api/orders/mine`
 - `POST /api/uploads` (authenticated media upload to Supabase Storage)
+- `POST /api/email/subscribe`, `GET /api/email/confirm`, `GET|POST /api/email/unsubscribe`
 - `POST /api/admin/login`
 - `GET /api/admin/users`, `/orders`, `/logs`
 - Admin CRUD: `/api/admin/products|branches|blogs|team`
 - `PUT /api/admin/orders/:id/status`, `DELETE /api/admin/orders/:id`
+- Email admin: `GET /api/admin/email/overview`, `POST /api/admin/email/test`, `POST /api/admin/email/broadcast`
 - `POST /api/admin/change-password`
+
+## Email setup
+
+Outgoing email is sent through Gmail SMTP as **kaffiikanimalfeeds@gmail.com** using a Google App Password (not the normal Gmail password).
+
+1. Sign in to the `kaffiikanimalfeeds@gmail.com` Google account and enable 2-Step Verification.
+2. Go to Google Account → Security → App Passwords (or https://myaccount.google.com/apppasswords) and create an app password named `Kaffiika Website`.
+3. Copy the 16-character password (spaces are fine; Gmail ignores them).
+4. Set these environment variables locally in `.env` and in Netlify → Site configuration → Environment variables, scoped to **Functions**:
+   ```env
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_SECURE=false
+   SMTP_USER=kaffiikanimalfeeds@gmail.com
+   SMTP_PASS=your-16-character-google-app-password
+   SMTP_FROM="Kaffiika Animal Feeds <kaffiikanimalfeeds@gmail.com>"
+   FRONTEND_URL=https://kaffiikaanimalfeeds.netlify.app
+   ```
+5. Redeploy the site so the Netlify function picks up the new variables.
+6. Confirm `GET /api/health` reports `email.configured: true` and `email.user: "kaffiikanimalfeeds@gmail.com"`, then log in to `/admin` → **Email Updates** and send a test email.
+
+**What the site sends automatically**
+
+- 6-digit account verification codes (15-minute expiry, hashed in the database, 30-second resend cooldown). Production registration and unverified login return `503` if SMTP is not configured; demo codes are only returned in local non-production runs when SMTP is absent.
+- Order received, payment completed/failed, order status changes, delivery/delivery-fee changes, refund updates, cancellation/refund requests, and "order received" confirmations.
+- Product updates, price updates, blog/news updates and general announcements from the admin **Email Updates** panel.
+
+**Audience and unsubscribe**
+
+- Broadcast recipients are verified, opted-in non-admin registered users plus confirmed blog subscribers who have not unsubscribed. Registered accounts control delivery preferences for their email, and admins are excluded.
+- Broadcasts include a per-recipient unsubscribe link and `List-Unsubscribe` headers. Preferences can also be changed in the user's profile.
+- Broadcasts are sent in batches of 5 per request (up to 10) and the admin UI loops until complete, avoiding Netlify function timeouts. Gmail's free account limit is roughly 500 recipients per day; monitor the daily limit in the admin Email Updates panel.
+- The blog page has a public double opt-in subscribe box. Confirmation and unsubscribe links require `FRONTEND_URL` to be set to the public site URL in production.
+
+**Database**
+
+- `server/schema.sql` includes the `verification_sent_at`, `email_opt_in`, `unsubscribe_token`, and `last_email_sent_at` columns on `users`, plus the `email_subscribers` table and indexes.
+- For an existing database, run `node scripts/apply-email-schema.mjs` once (it is idempotent and backfills unsubscribe tokens).
 
 ## Google sign-in setup
 
@@ -95,6 +144,8 @@ npm start
 - `VITE_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_ID`
 - `CORS_ORIGIN` (optional for same-origin; set for custom/cross domains)
 - `VITE_API_URL` (only if frontend and backend are on different domains)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (outgoing email; see Email setup)
+- `FRONTEND_URL` (public site URL used in email links and unsubscribe/confirm pages)
 
 Works on Render/Railway/Fly/VPS. It can also be deployed as a single Vercel project (frontend + serverless API) using the included `api/[...path].js` and `vercel.json` rewrites.
 
@@ -102,4 +153,5 @@ Works on Render/Railway/Fly/VPS. It can also be deployed as a single Vercel proj
 
 - Use HTTPS, strong secrets, and rotate any keys exposed in chat/logs.
 - Supabase handles persistent structured data and media storage.
-- Email verification currently returns demo codes in API/UI; integrate a real email provider for production delivery.
+- Outgoing email requires the Gmail SMTP environment variables listed in **Email setup**; without `SMTP_PASS`, production registration and unverified login are blocked and admin broadcast/test emails return a clear `503`.
+- Netlify environment changes only apply after a fresh deploy.
