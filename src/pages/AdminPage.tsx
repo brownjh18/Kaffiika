@@ -783,7 +783,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     <div className="min-h-screen bg-[#F4F7FB] pb-20 md:pb-0">
       {/* Admin Toast Notification */}
       {adminToast && (
-        <div className="fixed bottom-40 md:bottom-36 right-4 md:right-6 z-50 bg-[#061A36] text-white px-5 py-3.5 rounded-xl shadow-2xl border-2 border-[#F59E0B] flex items-center gap-2.5 text-xs sm:text-sm font-bold">
+        <div className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 bg-[#061A36] text-white px-5 py-3.5 rounded-xl shadow-2xl border-2 border-[#F59E0B] flex items-center gap-2.5 text-xs sm:text-sm font-bold">
           <CheckCircle2 className="w-4 h-4 text-[#F59E0B]" />
           <span>{adminToast}</span>
         </div>
@@ -2271,8 +2271,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                 ) : (
                   <div className="text-xs text-amber-900/90 mt-2 space-y-1 leading-relaxed">
-                    <div>Add the Gmail SMTP settings in Netlify environment variables (scoped to Functions), then redeploy:</div>
-                    <div className="font-mono-tech bg-white/70 rounded-lg p-2 mt-1 break-all">SMTP_HOST=smtp.gmail.com • SMTP_PORT=587 • SMTP_SECURE=false • SMTP_USER=kaffiikanimalfeeds@gmail.com • SMTP_PASS=&lt;Gmail App Password&gt; • SMTP_FROM="Kaffiika Animal Feeds &lt;kaffiikanimalfeeds@gmail.com&gt;" • FRONTEND_URL=https://kaffiikaanimalfeeds.netlify.app</div>
+                    <div>Add the Gmail SMTP settings in your deployment environment variables (Cloudflare Worker/hosting secrets), then redeploy:</div>
+                    <div className="font-mono-tech bg-white/70 rounded-lg p-2 mt-1 break-all">SMTP_HOST=smtp.gmail.com • SMTP_PORT=587 • SMTP_SECURE=false • SMTP_USER=kaffiikanimalfeeds@gmail.com • SMTP_PASS=&lt;Gmail App Password&gt; • SMTP_FROM="Kaffiika Animal Feeds &lt;kaffiikanimalfeeds@gmail.com&gt;" • FRONTEND_URL=https://kaffiika.brownjh18.workers.dev</div>
                   </div>
                 )}
               </div>

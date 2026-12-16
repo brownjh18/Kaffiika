@@ -1218,9 +1218,8 @@ export function App() {
       )}
 
       {/* ==================== FLOATING WHATSAPP & TOAST NOTIFICATION ==================== */}
-      {/* Floating buttons are lifted above the bottom-right Netlify badge. */}
       {toastMessage && (
-        <div className={`fixed ${currentPage === '/admin' ? 'bottom-40 md:bottom-36' : adminSignedIn ? 'bottom-52' : 'bottom-36'} right-5 z-50 bg-[#061A36] text-white px-4 py-3 rounded-xl shadow-2xl border-2 border-[#F59E0B] flex items-center gap-2.5 text-xs sm:text-sm font-bold animate-bounce`}>
+        <div className={`fixed ${currentPage === '/admin' ? 'bottom-40 md:bottom-20' : adminSignedIn ? 'bottom-36' : 'bottom-20'} right-5 z-50 bg-[#061A36] text-white px-4 py-3 rounded-xl shadow-2xl border-2 border-[#F59E0B] flex items-center gap-2.5 text-xs sm:text-sm font-bold animate-bounce`}>
           <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -1230,7 +1229,7 @@ export function App() {
         <a
           href="/admin"
           onClick={(e) => { e.preventDefault(); handleNavigate('/admin'); }}
-          className="fixed bottom-36 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#061A36] hover:bg-[#0A1E3C] text-white font-bold text-xs sm:text-sm shadow-xl border-2 border-[#F59E0B]/40 transition-transform hover:scale-105"
+          className="fixed bottom-20 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#061A36] hover:bg-[#0A1E3C] text-white font-bold text-xs sm:text-sm shadow-xl border-2 border-[#F59E0B]/40 transition-transform hover:scale-105"
           title="Back to Admin Dashboard"
         >
           <LayoutDashboard className="w-4 h-4 text-[#F59E0B]" />
@@ -1243,7 +1242,7 @@ export function App() {
         )}`}
         target="_blank"
         rel="noopener noreferrer"
-        className={`fixed ${currentPage === '/admin' ? 'bottom-24 md:bottom-20' : 'bottom-20'} right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#065AA7] hover:bg-[#0284C7] text-white font-bold text-xs sm:text-sm shadow-xl border-2 border-white/25 transition-transform hover:scale-105`}
+        className={`fixed ${currentPage === '/admin' ? 'bottom-24 md:bottom-5' : 'bottom-5'} right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#065AA7] hover:bg-[#0284C7] text-white font-bold text-xs sm:text-sm shadow-xl border-2 border-white/25 transition-transform hover:scale-105`}
       >
         <MessageCircle className="w-4 h-4 text-[#F59E0B]" />
         <span>WhatsApp Sales Desk</span>
