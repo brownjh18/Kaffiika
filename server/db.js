@@ -4,32 +4,51 @@ import { createClient } from '@supabase/supabase-js';
 
 const { Pool } = pg;
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  console.warn('Missing DATABASE_URL - direct Postgres connection will fail');
+let _pool;
+function getPool() {
+  if (_pool) return _pool;
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    console.warn('Missing DATABASE_URL - direct Postgres connection will fail');
+  }
+  _pool = new Pool({
+    connectionString,
+    ssl: connectionString && !connectionString.includes('localhost') && !connectionString.includes('127.0.0.1')
+      ? { rejectUnauthorized: false }
+      : undefined,
+    max: 5,
+  });
+  return _pool;
 }
 
-export const pool = new Pool({
-  connectionString,
-  ssl: connectionString && !connectionString.includes('localhost') && !connectionString.includes('127.0.0.1')
-    ? { rejectUnauthorized: false }
-    : undefined,
-  max: 5,
+export const pool = new Proxy({}, {
+  get(_, prop) {
+    const p = getPool();
+    const v = p[prop];
+    return typeof v === 'function' ? v.bind(p) : v;
+  },
 });
 
-// Keep Supabase client for Storage only
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+// Keep Supabase client for Storage only (lazy so Worker env bindings are available).
+let _supabaseStorage;
+function getSupabaseStorage() {
+  if (_supabaseStorage) return _supabaseStorage;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  class UnusedRealtimeTransport {}
+  _supabaseStorage = createClient(supabaseUrl || '', supabaseKey || '', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    realtime: { transport: UnusedRealtimeTransport },
+  });
+  return _supabaseStorage;
+}
 
-// Supabase Realtime is never used by this server. supabase-js builds a RealtimeClient
-// eagerly, and on Node < 22 that throws "native WebSocket not found" as soon as the
-// client is created. Supplying a no-op transport keeps the API working on any Node
-// version without pulling in the `ws` package.
-class UnusedRealtimeTransport {}
-
-export const supabaseStorage = createClient(supabaseUrl || '', supabaseKey || '', {
-  auth: { persistSession: false, autoRefreshToken: false },
-  realtime: { transport: UnusedRealtimeTransport },
+export const supabaseStorage = new Proxy({}, {
+  get(_, prop) {
+    const s = getSupabaseStorage();
+    const v = s[prop];
+    return typeof v === 'function' ? v.bind(s) : v;
+  },
 });
 
 function nowIso() { return new Date().toISOString(); }
@@ -166,7 +185,7 @@ class QueryBuilder {
 // Compatibility shim: routes do supabase.from(...), uploads do supabase.storage.from(...)
 export const supabase = {
   from: (table) => new QueryBuilder(table),
-  storage: supabaseStorage.storage,
+  get storage() { return getSupabaseStorage().storage; },
 };
 
 export async function logAudit({ actorUserId = null, actorEmail = null, actorRole = null, action, entityType = null, entityId = null, details = null, ip = null }) {

@@ -20,22 +20,28 @@ app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map(s => s.trim()).fi
 app.use(express.json({ limit: '10mb' }));
 
 let seeded;
+async function loadDefaultsFile() {
+  const candidates = [
+    path.join(process.cwd(), 'server', 'defaults.json'),
+    path.join(process.cwd(), 'defaults.json'),
+    path.join(process.cwd(), 'netlify', 'functions', 'server', 'defaults.json'),
+  ];
+  for (const p of candidates) {
+    try { if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8')); } catch {}
+  }
+  try {
+    const mod = await import('./defaults.json', { with: { type: 'json' } });
+    return mod.default || mod;
+  } catch {}
+  return {};
+}
+
 export async function ensureSeeded() {
   if (!seeded) {
     seeded = (async () => {
       try {
-        const candidates = [
-          path.join(process.cwd(), 'server', 'defaults.json'),
-          path.join(process.cwd(), 'defaults.json'),
-          path.join(process.cwd(), 'netlify', 'functions', 'server', 'defaults.json'),
-        ];
-        const defaultsPath = candidates.find((p) => fs.existsSync(p));
-        if (defaultsPath) {
-          const d = JSON.parse(fs.readFileSync(defaultsPath, 'utf8'));
-          await seedDefaults({ products: d.PRODUCTS || [], branches: d.BRANCHES || [], blogs: d.BLOG_POSTS || [], team: d.TEAM_MEMBERS || [], gallery: d.GALLERY || [] });
-        } else {
-          await seedDefaults({});
-        }
+        const d = await loadDefaultsFile();
+        await seedDefaults({ products: d.PRODUCTS || [], branches: d.BRANCHES || [], blogs: d.BLOG_POSTS || [], team: d.TEAM_MEMBERS || [], gallery: d.GALLERY || [] });
       } catch (e) {
         console.error('Seed failed', e);
       }
